@@ -98,6 +98,40 @@ private def busy : MachineData :=
   | .done st => st.pc == 16
   | _ => false
 
+/-! An indirect `call` or `jmp` reads its 64-bit target before `call` pushes the address of the next
+instruction. -/
+
+/-- `rax = 0x8000` and `rsp = 0x1020`; the quadwords at `0x1000`, `0x1018` and `0x1020` hold
+`0x5000`, `0x6000` and `0x9000`. -/
+private def branchState : MachineData :=
+  { s with
+    dmem := Mem.storeInt (Mem.storeInt (Mem.storeInt s.dmem 0x1000 8 0x5000) 0x1018 8 0x6000)
+      0x1020 8 0x9000
+    regs := { rax := 0x8000, rsp := 0x1020 } }
+
+/-- Runs `i` at `[0x20, 0x26)` from `branchState`, returning the state it jumps to. -/
+private def runBranch (i : Instr) : Option MachineState :=
+  let : Labels := ⟨fun _ => none⟩
+  ((i.interp branchState ⟨0x20, 0x26⟩ (fun _ => .unimplemented "fall through")
+    (fun a s => .done ⟨s, a⟩)).run 0).toOption
+
+/-- `i` jumps to `target` with the return address `0x26` pushed below `rsp`. -/
+private def callsTo (i : Instr) (target : Int64) : Bool :=
+  (runBranch i).any fun st =>
+    st.pc == target && st.data.regs.rsp == 0x1018 && Mem.loadInt st.data.dmem 0x1018 8 == some 0x26
+
+#guard (runBranch ⸨instr| jmp *%rax ⸩).any fun st => st.pc == 0x8000 && st.data == branchState
+#guard (runBranch ⸨instr| jmp *(%rsp) ⸩).any fun st => st.pc == 0x9000 && st.data == branchState
+#guard callsTo ⸨instr| call *%rax ⸩ 0x8000
+-- The target is the old `rsp`, or memory read before the return address overwrites it.
+#guard callsTo ⸨instr| call *%rsp ⸩ 0x1020
+#guard callsTo ⸨instr| call *(%rsp) ⸩ 0x9000
+#guard callsTo ⸨instr| call *-8(%rsp) ⸩ 0x6000
+-- A 32-bit address still loads a 64-bit target.
+#guard callsTo ⸨instr| call *(%esp) ⸩ 0x9000
+-- `%rip` is the address of the next instruction: `0x26 + 0xfda = 0x1000`.
+#guard callsTo ⸨instr| call *0xfda(%rip) ⸩ 0x5000
+
 /-! `toBitVec32x4` and `ofBitVec32x4` order the dwords from the lowest up. -/
 
 #guard (0x33333333_22222222_11111111_00000000#128).toBitVec32x4 ==
