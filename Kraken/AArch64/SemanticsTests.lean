@@ -10,7 +10,8 @@ open Kraken (Labels)
 
 /-! `interp!` and `B_cond` resolve labels through the `Labels` instance. -/
 
-@[instance_reducible] private def known : Labels := ⟨fun l => if l == "known" then some 16 else none⟩
+@[instance_reducible] private def known : Labels :=
+  { label? := fun l => if l == "known" then some 16 else none }
 
 #guard (letI := known; ConstExpr.interp! (.add (.label "known") (.int64 4)) ⟨0, 5⟩) == 20
 
@@ -101,35 +102,35 @@ example [l : Kraken.Layout nopAlignProg] :
     l.size 5 = l.instrSize 5 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 4 none) s ⟨0, 0⟩ (fun st => .done ⟨st, 0⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 0 none) s ⟨0, 4⟩ (fun st => .done ⟨st, 4⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 4 none) s ⟨0, 4⟩ (fun st => .done ⟨st, 4⟩) (fun _ _ => .unimplemented "jmp")) with
   | .unimplemented _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 4 (some 0)) s ⟨0, 4⟩ (fun st => .done ⟨st, 4⟩) (fun _ _ => .unimplemented "jmp")) with
   | .unimplemented _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nop none) s ⟨0, 4⟩ (fun st => .done ⟨st, 4⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 4⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nop (some 8)) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 8⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nops 0) s ⟨0, 0⟩ (fun st => .done ⟨st, 0⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nops 8) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 8⟩ && match ok () with | .done _ => true | _ => false
   | _ => false

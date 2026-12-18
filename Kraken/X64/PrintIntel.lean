@@ -61,6 +61,8 @@ instance : ToString RegOrRip where toString b := b.toStr
 
 def ConstExpr.toStr : ConstExpr → String
   | .label l => l
+  -- Only `sym@GOTPCREL(%rip)` spells a GOT slot; this is for other uses of the constant.
+  | .gotSlot l => s!"slot({l})"
   | .int64 i => s!"{i}"
   | .after_current_instruction => "."
   | .add e1 e2 => s!"({e1.toStr} + {e2.toStr})"
@@ -81,6 +83,7 @@ def AddrExpr.toStr (a : AddrExpr) (addr_w : Width := .W64) : String :=
   let dispStr := match a.base, a.disp with
     -- Unwrap RIP-relative displacements back to just the label for printing
     -- (like RelRegOrMem.toStr below)
+    | .some .rip, .sub (.gotSlot l) .after_current_instruction => l ++ "@GOTPCREL"
     | .some .rip, .sub e .after_current_instruction => toString e
     | _, _ => toString a.disp
   "[" ++ "+".intercalate (

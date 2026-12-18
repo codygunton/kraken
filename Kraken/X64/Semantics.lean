@@ -302,9 +302,10 @@ def MachineData.storeAvx (s : MachineData) (addr : BitVec 64) {w : AvxWidth} (v 
           ret { s with dmem := Mem.storeInt s.dmem addr w.bytes v.toInt }
       | .none => unimplemented "AVX nonmem store not supported")
 
-open Kraken (Labels label!)
+open Kraken (Labels label! gotSlot!)
 @[kstep] def ConstExpr.interp! [Labels] : ConstExpr → Std.Rco _root_.Int64 → _root_.Int64
   | .label l, _ => label! l
+  | .gotSlot l, _ => gotSlot! l
   | .int64 i, _ => i
   | .after_current_instruction, r => r.upper
   | .add e1 e2, p => e1.interp! p + e2.interp! p
@@ -1126,16 +1127,18 @@ theorem inert_of_size_zero {prog : Program} [layout : Layout prog] [Labels] {i :
 def Executable.directivesFromLabel (e : Executable) (l : Label) : List (Kraken.Sized Directive) :=
   e.program.dropWhile (·.directive != .label l)
 
-def Executable.step (e : Executable) (s : MachineState) (ret : MachineState → Effects) : Effects :=
-  let := e.labels
+def Executable.step (e : Executable) (s : MachineState) (ret : MachineState → Effects)
+    (gotSlot : Label → Option Int64 := fun _ => none) : Effects :=
+  let := e.labels gotSlot
   Directives.interp (e.directivesAtAddress s.pc) s.data s.pc (fun pc s => ret ⟨s, pc⟩)
 
 -- -- Concrete evaluators for expedient testing
 
-partial def Executable.eval (e : Executable) (s : MachineState) (until_ : MachineState → Bool) : Except String (MachineState) :=
+partial def Executable.eval (e : Executable) (s : MachineState) (until_ : MachineState → Bool)
+    (gotSlot : Label → Option Int64 := fun _ => none) : Except String (MachineState) :=
   if until_ s then .ok s else do
-    let s' ← (Executable.step e s .done).run (hash s.1.regs)
-    eval e s' until_
+    let s' ← (Executable.step e s .done gotSlot).run (hash s.1.regs)
+    eval e s' until_ gotSlot
 
 def Instr.fakeSize (hashOfProgram : UInt64) (i : Instr) : Nat :=
   1 + (hash (hashOfProgram, i) % 15).toNat

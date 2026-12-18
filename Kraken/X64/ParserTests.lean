@@ -1653,4 +1653,59 @@ run_meta do
 
 end starred_indirect_targets
 
+section gotpcrel
+
+#guard (⸨mem| f@GOTPCREL(%rip) ⸩ : AddrExpr) ==
+  { base := some .rip, idx := none, disp := .sub (.gotSlot "f") .after_current_instruction }
+#guard (⸨instr| movq f@GOTPCREL(%rip), %rax ⸩ : Instr) ==
+  .regular .W64 .W64 (.mov (.reg .rax) (.mem ⸨mem| f@GOTPCREL(%rip) ⸩))
+#guard (⸨instr| leaq f@GOTPCREL(%rip), %rax ⸩ : Instr) ==
+  .regular .W64 .W64 (.lea .rax ⸨mem| f@GOTPCREL(%rip) ⸩)
+#guard (⸨instr| callq *f@GOTPCREL(%rip) ⸩ : Instr) ==
+  .regular .W64 .W64 (.call (.mem ⸨mem| f@GOTPCREL(%rip) ⸩))
+#guard (⸨instr| jmpq *f@GOTPCREL(%rip) ⸩ : Instr) ==
+  .regular .W64 .W64 (.jmp (.mem ⸨mem| f@GOTPCREL(%rip) ⸩))
+-- A GOT slot is not a label: `f(%rip)` is the address of `f` itself.
+#guard (⸨mem| f(%rip) ⸩ : AddrExpr) ==
+  { base := some .rip, idx := none, disp := .sub (.label "f") .after_current_instruction }
+
+/--
+info: ⸨prog|
+  movq f@GOTPCREL(%rip), %rax
+  lea f@GOTPCREL(%rip), %rax
+  call *f@GOTPCREL(%rip)
+  jmp *f@GOTPCREL(%rip)⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  movq f@GOTPCREL(%rip), %rax
+  leaq f@GOTPCREL(%rip), %rax
+  callq *f@GOTPCREL(%rip)
+  jmpq *f@GOTPCREL(%rip)
+⸩
+
+run_meta do
+  assert! ← [
+    ⸨prog| movq f@GOTPCREL(%rip), %rax; leaq f@GOTPCREL(%rip), %rax ⸩,
+    ⸨prog| callq *f@GOTPCREL(%rip); jmpq *f@GOTPCREL(%rip) ⸩
+  ].allM agreesWithCombinatorParser
+
+-- `@GOTPCREL` is spelled only as a whole `%rip`-relative operand.
+run_meta do
+  for source in [
+      "movq $f@GOTPCREL, %rax", "movq f@GOTPCREL, %rax",
+      "movq f@GOTPCREL(%rax), %rax", "movq f@GOTPCREL(%eax), %rax",
+      "movq f@GOTPCREL(,%rcx,8), %rax", "movq f@GOTPCREL(%rip,%rcx), %rax",
+      "movq f@GOTPCREL(%rip,%rcx,8), %rax", "addr32 movq f@GOTPCREL(%rip), %rax",
+      "callq f@GOTPCREL", "callq *f@GOTPCREL", "jmpq *f@GOTPCREL(%rax)",
+      "movq f@GOTPCREL+8(%rip), %rax", "movq f+8@GOTPCREL(%rip), %rax",
+      ".quad f@GOTPCREL", ".quad f@GOTPCREL(%rip)"] do
+    let rejected ← try
+      let _ ← Kraken.X64.Parser.Meta.parse source
+      pure false
+    catch _ => pure true
+    unless rejected do throwError "accepted invalid GOTPCREL operand: {source}"
+
+end gotpcrel
+
 end Tests

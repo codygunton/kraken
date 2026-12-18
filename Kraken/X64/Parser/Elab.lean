@@ -363,6 +363,11 @@ def evalScale (stx : TSyntax `num) : X64ElabM Width := withRef stx do
     address width. -/
 def elabMem (stx : TSyntax `x64_mem) : X64ElabM Expr := withRef stx <| computingAddrWidth do
   match stx with
+  | `(x64_mem| $id:x64_ident @GOTPCREL(%rip)) =>
+    setOperandWidth (toExpr Width.W64)
+    let slot := mkApp (mkConst ``ConstExpr.gotSlot) (← elabIdent id)
+    mkAddrExpr (mkApp2 (mkConst ``ConstExpr.sub) slot (mkConst ``ConstExpr.after_current_instruction))
+      (some (toExpr RegOrRip.rip))
   | `(x64_mem| $[$disp?:x64_const]?($baseStx:x64_reg_or_rip $[, $idxStx?:x64_reg $[, $scStx??:num]?]?)) =>
     let base ← elabRegOrRip baseStx
     let disp ← match disp? with

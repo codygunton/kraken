@@ -352,6 +352,13 @@ def delabMem (aw : Width) : X64DelabM (TSyntax `x64_mem) := do
   modify ({ · with hasMem := true })
   match_expr ← getExpr with
   | AddrExpr.mk baseOpt idxOpt dispExpr =>
+    if dispExpr.isAppOfArity ``ConstExpr.sub 2 &&
+        (dispExpr.getArg! 0).isAppOfArity ``ConstExpr.gotSlot 1 then
+      unless aw == .W64 && (dispExpr.getArg! 1).isConstOf ``ConstExpr.after_current_instruction &&
+          baseOpt.isAppOfArity ``Option.some 2 && baseOpt.appArg!.isConstOf ``RegOrRip.rip &&
+          idxOpt.isAppOfArity ``Option.none 1 do failure
+      let id ← withNaryArg 2 (withNaryArg 0 (withAppArg delabIdent))
+      return ← annotateStx (← `(x64_mem| $id:x64_ident @GOTPCREL(%rip)))
     match_expr baseOpt with
     | Option.some _ baseExpr =>
       let baseStx ← withNaryArg 0 (withAppArg (delabRegOrRip aw))
