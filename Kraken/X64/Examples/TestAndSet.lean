@@ -53,7 +53,7 @@ def interleave (lock : BitVec 64) (a b : Thread) : List ThreadId → Option (Boo
   | .A :: schedule => (serve lock a).bind fun (lock, a) => interleave lock a b schedule
   | .B :: schedule => (serve lock b).bind fun (lock, b) => interleave lock a b schedule
 
-local instance : Labels := ⟨fun _ => none⟩
+local instance : Labels := { label? := fun _ => none }
 
 /-- A thread about to run `prog`: `rdi` points at the lock word, and it owns no memory. -/
 def thread (prog : Program) : Thread :=

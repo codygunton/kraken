@@ -87,6 +87,9 @@ abbrev Label := String
 
 inductive ConstExpr
   | label (_ : Label)
+  /-- The address of the GOT slot of a symbol (`sym@GOTPCREL(%rip)` is `gotSlot sym` relative to
+  the next instruction). -/
+  | gotSlot (_ : Label)
   | int64 (_ : Int64)
   | after_current_instruction
   | add (_ _ : ConstExpr) | sub (_ _ : ConstExpr)

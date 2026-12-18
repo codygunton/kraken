@@ -140,8 +140,9 @@ syntax x64_imm : x64_shift_count
 syntax "%" noWs &"cl" : x64_shift_count
 
 /-- X64 memory addressing operand (`disp(%base, %idx, scale)`, `disp(, %idx, scale)` with no base
-    register, or bare displacement). -/
+    register, bare displacement, or the GOT slot `sym@GOTPCREL(%rip)`). -/
 declare_syntax_cat x64_mem
+syntax x64_ident "@GOTPCREL" "(" "%" noWs &"rip" ")" : x64_mem
 syntax (x64_const)? "(" x64_reg_or_rip (", " x64_reg (", " num)?)? ")" : x64_mem
 syntax (x64_const)? "(" ", " x64_reg (", " num)? ")" : x64_mem
 syntax x64_const : x64_mem

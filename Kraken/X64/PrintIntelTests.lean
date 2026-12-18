@@ -7,6 +7,9 @@ meta import Kraken.X64.PrintIntel
 
 open Lean Meta Kraken.X64.Parser
 
+#guard (⸨mem| f@GOTPCREL(%rip) ⸩ : AddrExpr).toStr == "[rip+f@GOTPCREL]"
+#guard (RelRegOrMem.mem ⸨mem| f@GOTPCREL(%rip) ⸩).toStr == "QWORD PTR [rip+f@GOTPCREL]"
+
 #guard toString (ShiftCountExpr.cl) == "cl"
 #guard toString (ShiftCountExpr.imm8 (.int64 3)) == "3"
 #guard toString (ShiftCountExpr.imm8 (.int64 (-1))) == "-1"

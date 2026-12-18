@@ -214,12 +214,12 @@ theorem CallSpec.of_slice {p sub : Program} [layout : WellFormedLayout p]
     letI l_pm : WellFormedLayout (pre ++ sub) := layout.take (pre ++ sub)
     letI l_sub : WellFormedLayout sub := l_pm.drop pre
     have hsub_labels : sub.toExecutable.labels ⊆ ((pre ++ sub) ++ post).toExecutable.labels :=
-      fun lbl addr ha =>
-        labels_append_left_subset (pre ++ sub) post lbl addr
-          (labels_append_right_subset pre sub lbl addr ha)
+      ⟨fun lbl addr ha =>
+        (labels_append_left_subset (pre ++ sub) post).1 lbl addr
+          ((labels_append_right_subset pre sub).1 lbl addr ha), rfl⟩
     intro s₀ hpre
     obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (label?_isSome_of_mem hsub)
-    simpa [ha, hsub_labels e a ha] using
+    simpa [ha, hsub_labels.1 e a ha] using
       Eventually.mono_of_zeroSizePrefix hsub_labels hbound
         (fun pc hpc => by
           rw [Kraken.Program.directivesAtAddress_append_left (pre ++ sub) post pc

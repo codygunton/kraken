@@ -101,10 +101,19 @@ elab_rules : tactic
       let statePat ← `(rcasesPat| ⟨$[$statePats],*⟩)
 
       let step1Id := mkIdent `step1
+      -- x64's `step1` also takes the GOT slots, which the goal fixes.
+      let target ← instantiateMVars (← getMainTarget)
+      let step ← match_expr target with
+        | Eventually _ trans _ _ =>
+          if trans.isAppOfArity `step1 2 then
+            `(term| $step1Id:ident (Kraken.Layout.apply $p _) _)
+          else
+            `(term| $step1Id:ident (Kraken.Layout.apply $p _))
+        | _ => `(term| $step1Id:ident (Kraken.Layout.apply $p _))
 
       evalTactic (← `(tactic|
         (let ss := $s
-         change (Eventually ($step1Id:ident (Kraken.Layout.apply $p _)) _
+         change (Eventually $step _
            ⟨ss, (Kraken.Layout.apply $p _).startAddr⟩)
          obtain $statePat:rcasesPat := $s
          rw [← Kraken.Executable.addrOf_zero])))
@@ -385,7 +394,7 @@ partial def evalSymKStep : Grind.GrindTactic :=
     let_expr gimmickId goalT' := goalT | return none
     let some labelApp := goalT'.find? (fun e =>
       e.isAppOfArity ``Kraken.Labels.label! 2 &&
-      (e.getArg! 0).isAppOfArity ``Kraken.Executable.labels 3 &&
+      (e.getArg! 0).isAppOfArity ``Kraken.Executable.labels 4 &&
       ((e.getArg! 0).getArg! 2).isAppOfArity ``Kraken.Layout.apply 4 &&
       !(e.getArg! 1).hasLooseBVars)
     | return none
@@ -401,7 +410,8 @@ partial def evalSymKStep : Grind.GrindTactic :=
       let hkType ← mkEq findIdxExpr someK
       let hkProof ← mkExpectedTypeHint (← mkEqRefl someK) hkType
       let heq ← mkAppOptM ``Kraken.label?_eq_some_addrOf
-        #[some instrType, some constType, some p, some l, some lblExpr, some (mkNatLit k), some hkProof]
+        #[some instrType, some constType, some p, some l, some lblExpr, some (mkNatLit k),
+          some (labelsInst.getArg! 3), some hkProof]
       let heq ← mkAppM ``Kraken.Labels.label!_of_label? #[heq]
       let r ← goal.mvarId.rewrite (← goal.mvarId.getType) heq false
       let eNew ← Grind.liftSymM <| Sym.preprocessExpr r.eNew
@@ -415,7 +425,8 @@ partial def evalSymKStep : Grind.GrindTactic :=
     let goalT ← goal.withContext do instantiateMVars (← goal.mvarId.getType)
     let_expr gimmickId goalT' := goalT | return none
     let_expr Eventually _ trans post state := goalT' | return none
-    unless trans.isAppOfArity `step1 1 do return none
+    -- x64's `step1` also takes the GOT slots.
+    unless trans.isAppOfArity `step1 1 || trans.isAppOfArity `step1 2 do return none
     let exe := trans.getArg! 0
     let_expr Kraken.Layout.apply _ _ p _ := exe | return none
     let_expr Kraken.MachineState.mk _ s pc := state | return none
@@ -433,8 +444,10 @@ partial def evalSymKStep : Grind.GrindTactic :=
       let getElemExpr ← mkAppM ``GetElem?.getElem? #[p, mkNatLit k]
       let hdType ← mkEq getElemExpr someD
       let hdProof ← mkExpectedTypeHint (← mkEqRefl someD) hdType
-      let stepFn ← mkAppOptM `step_at
-        #[some p, none, some (mkNatLit k), some d, some hdProof, some post, some s]
+      let stepArgs := #[some p, none, some (mkNatLit k), some d, some hdProof, some post, some s]
+      let stepArgs := if trans.getAppNumArgs == 2 then stepArgs.push (some (trans.getArg! 1))
+        else stepArgs
+      let stepFn ← mkAppOptM `step_at stepArgs
       let .forallE _ hType _ _ ← inferType stepFn | throwError "kstep: unexpected step_at type"
       let hType' ← Grind.liftSymM <| Sym.preprocessExpr hType
       let mvarNew ← mkFreshExprMVar hType'

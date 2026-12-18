@@ -32,6 +32,7 @@ def const (e : ConstExpr) : String := constAux false e
 
 def addr (aw : Width) (a : AddrExpr) : String :=
   let disp := match a.base, a.disp with
+    | some .rip, .sub (.gotSlot l) .after_current_instruction => l ++ "@GOTPCREL"
     | some .rip, .sub e .after_current_instruction => const e
     | _, .int64 0 => ""
     | _, d => const d

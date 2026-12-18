@@ -41,8 +41,11 @@ theorem Effects.All_loadAvx {s : MachineData} {addr : BitVec 64} {w : AvxWidth} 
   simp only [h]
   exact hk
 
-def step1 (e : Executable) (s : MachineState) (post : @Post MachineState) : Prop :=
-  (Executable.step e s .done).All post
+/-- A step of `e` with the GOT slots `gotSlot`. Composition (`CallSpec`, `FragmentSpec`) uses no
+slots. -/
+def step1 (e : Executable) (gotSlot : Label → Option Int64 := fun _ => none) (s : MachineState)
+    (post : @Post MachineState) : Prop :=
+  (Executable.step e s .done gotSlot).All post
 
 abbrev FragmentSpec := @Kraken.FragmentSpec _ _ _ step1
 abbrev CallSpec := @Kraken.CallSpec _ _ _ step1
@@ -67,16 +70,17 @@ theorem Directives.interp_directivesAtAddress_of_zeroSizePrefix {_ : Labels}
 
 theorem eventually_of_interp {p : Program} [l : WellFormedLayout p]
     {k : Nat} {d : Directive} (hd : p[k]? = some d) {post : @Post MachineState} {s : MachineData}
-    (h : letI := p.toExecutable.labels
+    {gotSlot : Label → Option Int64}
+    (h : letI := p.toExecutable.labels gotSlot
       (d.interp s
         ⟨p.toExecutable.addrOf k, p.toExecutable.addrOf (k + 1)⟩
         (fun s' => .done ⟨s', p.toExecutable.addrOf (k + 1)⟩)
         (fun a s' => .done ⟨s', a⟩)).All post) :
-    Eventually (step1 p.toExecutable) post ⟨s, p.toExecutable.addrOf k⟩ := by
+    Eventually (step1 p.toExecutable gotSlot) post ⟨s, p.toExecutable.addrOf k⟩ := by
   have hc : p.toExecutable.program[k]? = some {directive := d, size := l.size k} := by
     simp [Kraken.Layout.apply_getElem?, hd]
   have hsucc := p.toExecutable.addrOf_succ hc
-  letI : Labels := p.toExecutable.labels
+  letI : Labels := p.toExecutable.labels gotSlot
   match hsize : l.size k with
   | 0 =>
     apply Eventually.done
@@ -97,12 +101,13 @@ theorem eventually_of_interp {p : Program} [l : WellFormedLayout p]
 
 theorem step_at {p : Program} [WellFormedLayout p] {k : Nat} {d : Directive}
     (hd : p[k]? = some d) {post : @Post MachineState} {s : MachineData}
-    (h : letI := p.toExecutable.labels
+    {gotSlot : Label → Option Int64}
+    (h : letI := p.toExecutable.labels gotSlot
       (d.interp s
         ⟨p.toExecutable.addrOf k, p.toExecutable.addrOf (k + 1)⟩
         (fun s' => .done ⟨s', p.toExecutable.addrOf (k + 1)⟩)
-        (fun a s' => .done ⟨s', a⟩)).All (Eventually (step1 p.toExecutable) post)) :
-    Eventually (step1 p.toExecutable) post ⟨s, p.toExecutable.addrOf k⟩ :=
+        (fun a s' => .done ⟨s', a⟩)).All (Eventually (step1 p.toExecutable gotSlot) post)) :
+    Eventually (step1 p.toExecutable gotSlot) post ⟨s, p.toExecutable.addrOf k⟩ :=
   eventually_trans _ _ _ _ (eventually_of_interp hd h) fun _ => id
 
 theorem Eventually.mono_of_zeroSizePrefix {p q : Program} [Kraken.Layout p] [Kraken.Layout q]
@@ -243,12 +248,12 @@ theorem CallSpec.of_slice {p sub : Program} [layout : WellFormedLayout p]
     letI l_pm : WellFormedLayout (pre ++ sub) := layout.take (pre ++ sub)
     letI l_sub : WellFormedLayout sub := l_pm.drop pre
     have hsub_labels : sub.toExecutable.labels ⊆ ((pre ++ sub) ++ post).toExecutable.labels :=
-      fun lbl addr ha =>
-        labels_append_left_subset (pre ++ sub) post lbl addr
-          (labels_append_right_subset pre sub lbl addr ha)
+      ⟨fun lbl addr ha =>
+        (labels_append_left_subset (pre ++ sub) post).1 lbl addr
+          ((labels_append_right_subset pre sub).1 lbl addr ha), rfl⟩
     intro s₀ hpre
     obtain ⟨a, ha⟩ := Option.isSome_iff_exists.mp (label?_isSome_of_mem hsub)
-    simpa [ha, hsub_labels e a ha] using
+    simpa [ha, hsub_labels.1 e a ha] using
       Eventually.mono_of_zeroSizePrefix hsub_labels hbound
         (fun pc hpc => by
           rw [Kraken.Program.directivesAtAddress_append_left (pre ++ sub) post pc

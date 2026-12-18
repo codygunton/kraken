@@ -67,3 +67,22 @@ example [layout : WellFormedLayout kstepJumpProgram] (s : MachineData) :
   kprologue kstepJumpProgram with s
   sym => kstep; tactic =>
   exact .done _ ⟨rfl, rfl⟩
+
+private def gotProgram : Program := ⸨prog|
+  leaq f@GOTPCREL(%rip), %rax
+  jmp done
+  mov $99, %rax
+done:
+⸩
+
+-- `kprologue` and `kstep` keep the goal's GOT slots, and still resolve internal labels.
+example [layout : WellFormedLayout gotProgram] (slots : Kraken.Label → Option Int64) (slot : Int64)
+    (hslot : slots "f" = some slot) (s : MachineData) :
+    Eventually (step1 gotProgram.toExecutable slots)
+      (fun s' => s'.pc = gotProgram.toExecutable.addrOf gotProgram.length ∧
+        s'.1.regs.rax = slot.toBitVec)
+      ⟨s, layout.start⟩ := by
+  kprologue gotProgram with s
+  sym => kstep; tactic =>
+  have := @Kraken.Labels.gotSlot!_of_gotSlot? (gotProgram.toExecutable.labels slots) _ _ hslot
+  exact .done _ ⟨rfl, by grind⟩

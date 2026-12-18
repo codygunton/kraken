@@ -64,7 +64,7 @@ private def wrapping : MachineData :=
 /-! `cld`/`std` write only the direction flag. -/
 
 private def runOp (op : Operation .W64) (s : MachineData) : Option MachineData :=
-  let : Labels := ⟨fun _ => none⟩
+  let : Labels := { label? := fun _ => none }
   let : AddressSize := ⟨.W64⟩
   match op.interp ⟨0, 1⟩ s (fun s => .done ⟨s, 1⟩) (fun _ _ => .unimplemented "jump") with
   | .done st => some st.data
@@ -82,14 +82,15 @@ private def busy : MachineData :=
 
 #guard ([PrefetchLevel.t0, .t1, .t2, .nta].all fun h =>
   runOp (.prefetch h ⟨none, none, .int64 0⟩) busy == some busy &&
-  letI : Labels := ⟨fun _ => none⟩
+  letI : Labels := { label? := fun _ => none }
   letI : AddressSize := ⟨.W64⟩
   accessChecks (Operation.interp (w := .W64) (.prefetch h ⟨none, none, .int64 0⟩) ⟨0, 1⟩ busy
     (fun s => .done ⟨s, 1⟩) (fun _ _ => .unimplemented "jump")) == some ([], []))
 
 /-! `interp!` and `jcc` resolve labels through the `Labels` instance. -/
 
-@[instance_reducible] private def known : Labels := ⟨fun l => if l == "known" then some 16 else none⟩
+@[instance_reducible] private def known : Labels :=
+  { label? := fun l => if l == "known" then some 16 else none }
 
 #guard (letI := known; ConstExpr.interp! (.add (.label "known") (.int64 4)) ⟨0, 5⟩) == 20
 
@@ -111,7 +112,7 @@ private def branchState : MachineData :=
 
 /-- Runs `i` at `[0x20, 0x26)` from `branchState`, returning the state it jumps to. -/
 private def runBranch (i : Instr) : Option MachineState :=
-  let : Labels := ⟨fun _ => none⟩
+  let : Labels := { label? := fun _ => none }
   ((i.interp branchState ⟨0x20, 0x26⟩ (fun _ => .unimplemented "fall through")
     (fun a s => .done ⟨s, a⟩)).run 0).toOption
 
@@ -131,6 +132,30 @@ private def callsTo (i : Instr) (target : Int64) : Bool :=
 #guard callsTo ⸨instr| call *(%esp) ⸩ 0x9000
 -- `%rip` is the address of the next instruction: `0x26 + 0xfda = 0x1000`.
 #guard callsTo ⸨instr| call *0xfda(%rip) ⸩ 0x5000
+
+/-! A GOT operand `f@GOTPCREL(%rip)` addresses the slot the linker placed for `f` (the GOT slots
+given to `eval`), and the address of `f` is read from that slot. -/
+
+/-- `f`'s GOT slot is at `0x1000`, where `branchState` holds `0x5000`. -/
+private def slots (l : Label) : Option Int64 := if l == "f" then some 0x1000 else none
+
+/-- Runs `prog` from `branchState` with `slots` until it reaches its end or `0x5000`. -/
+private def runGot (prog : Program) : Option MachineState :=
+  let exe := Program.fakeLayout (prog ++ [.label "end"])
+  let stop := exe.labels.label? "end"
+  (exe.eval ⟨branchState, exe.startAddr⟩ (fun st => some st.pc == stop || st.pc == 0x5000)
+    slots).toOption
+
+#guard (runGot ⸨prog| movq f@GOTPCREL(%rip), %rax ⸩).any (·.data.regs.rax == 0x5000)
+#guard (runGot ⸨prog| leaq f@GOTPCREL(%rip), %rax ⸩).any (·.data.regs.rax == 0x1000)
+#guard (runGot ⸨prog| jmpq *f@GOTPCREL(%rip) ⸩).any fun st =>
+  st.pc == 0x5000 && st.data == branchState
+#guard
+  let prog := ⸨prog| callq *f@GOTPCREL(%rip) ⸩
+  let ret := (Program.fakeLayout (prog ++ [.label "end"])).labels.label? "end"
+  (runGot prog).any fun st =>
+    st.pc == 0x5000 && st.data.regs.rsp == 0x1018 &&
+      (Mem.loadInt st.data.dmem 0x1018 8).map (BitVec.ofInt 64) == ret.map (·.toBitVec)
 
 /-! `toBitVec32x4` and `ofBitVec32x4` order the dwords from the lowest up. -/
 
@@ -183,14 +208,14 @@ private def divideError : Option String := some "#DE: Divide error"
 #guard runDiv ⸨prog| movw $-258, %ax; movb $2, %cl; idivb %cl ⸩ == divideError
 #guard runDiv ⸨prog| movq $-1, %rax; movq $-1, %rdx; movq $-1, %rcx; divq %rcx ⸩ == divideError
 
-#guard match (letI : Labels := ⟨fun _ => none⟩; letI : AddressSize := ⟨.W64⟩
+#guard match (letI : Labels := { label? := fun _ => none }; letI : AddressSize := ⟨.W64⟩
     Operation.interp (w := .W64) (.div (.reg (.low .rcx .W64))) ⟨0, 3⟩ {}
       (fun st => .done ⟨st, 3⟩) (fun a st => .done ⟨st, a⟩)) with
   | .divide_error => true
   | _ => false
 
 example (s : MachineData) (hrcx : s.regs.rcx = 0) :
-    ¬ (letI : Labels := ⟨fun _ => none⟩; letI : AddressSize := ⟨.W64⟩
+    ¬ (letI : Labels := { label? := fun _ => none }; letI : AddressSize := ⟨.W64⟩
       Operation.interp (w := .W64) (.div (.reg (.low .rcx .W64))) ⟨0, 3⟩ s
         (fun st => .done ⟨st, 3⟩) (fun a st => .done ⟨st, a⟩)).All (fun _ => True) := by
   simp only [Operation.interp, RegOrMem.interp, Reg64s.get, Reg64s.get64, Reg.base, Reg.offset,
@@ -227,7 +252,7 @@ example [layout : Kraken.WellFormedLayout divqStepProg] (s : MachineData)
 /-! `vmovdqa` faults on a memory operand not aligned to its width, and `vmovdqu` does not. -/
 
 private def runAvx {w} (op : AvxOperation w) : Effects :=
-  let : Labels := ⟨fun _ => none⟩
+  let : Labels := { label? := fun _ => none }
   let : AddressSize := ⟨.W64⟩
   op.interp ⟨0, 1⟩ s (fun s => .done ⟨s, 1⟩)
 
@@ -326,43 +351,43 @@ example [l : Kraken.Layout nopAlignProg] :
     l.size 7 = l.instrSize 7 :=
   ⟨rfl, rfl, rfl, rfl, rfl, rfl, rfl, rfl⟩
 
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 16 none) s ⟨0, 0⟩ (fun st => .done ⟨st, 0⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 0 none) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 16 none) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .unimplemented _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 16 (some 0x90)) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 8⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 16 (some 0)) s ⟨0, 0⟩ (fun st => .done ⟨st, 0⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.align 16 (some 0)) s ⟨0, 8⟩ (fun st => .done ⟨st, 8⟩) (fun _ _ => .unimplemented "jmp")) with
   | .unimplemented _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nop none) s ⟨0, 1⟩ (fun st => .done ⟨st, 1⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 1⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nop (some 4)) s ⟨0, 4⟩ (fun st => .done ⟨st, 4⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 4⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nops 0) s ⟨0, 0⟩ (fun st => .done ⟨st, 0⟩) (fun _ _ => .unimplemented "jmp")) with
   | .done _ => true
   | _ => false
-#guard match (letI : Labels := ⟨fun _ => none⟩
+#guard match (letI : Labels := { label? := fun _ => none }
     Directive.interp (.nops 5) s ⟨0, 5⟩ (fun st => .done ⟨st, 5⟩) (fun _ _ => .unimplemented "jmp")) with
   | .require_exec_access p ok => p == ⟨0, 5⟩ && match ok () with | .done _ => true | _ => false
   | _ => false
@@ -398,7 +423,7 @@ b:
 /-! Bit-test (`bt`, `bts`, `btr`, `btc`) accesses, flags, and MMIO ordering. -/
 
 private def runInstr (i : Instr) (st : MachineData := s) (p : Std.Rco Int64 := ⟨0, 1⟩) : Effects :=
-  let : Labels := ⟨fun _ => none⟩
+  let : Labels := { label? := fun _ => none }
   i.interp st p (fun st => .done ⟨st, p.upper⟩) (fun _ _ => .unimplemented "jump")
 
 private def accesses (i : Instr) (st : MachineData := s) (p : Std.Rco Int64 := ⟨0, 1⟩) :=

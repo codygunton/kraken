@@ -136,9 +136,9 @@ theorem step_fragment {p sub : Program} [layout : WellFormedLayout p]
       (addrOf_take (pre ++ sub) post (l := layout.toLayout)
         (by simp only [List.length_append]; omega))
   have hsub_labels : sub.toExecutable.labels ⊆ ((pre ++ sub) ++ post).toExecutable.labels :=
-    fun lbl addr ha =>
-      Kraken.labels_append_left_subset (pre ++ sub) post lbl addr
-        (Kraken.labels_append_right_subset pre sub lbl addr ha)
+    ⟨fun lbl addr ha =>
+      (Kraken.labels_append_left_subset (pre ++ sub) post).1 lbl addr
+        ((Kraken.labels_append_right_subset pre sub).1 lbl addr ha), rfl⟩
   have hev := Eventually.mono_of_zeroSizePrefix hsub_labels hbound
     (fun pc hpc => by
       rw [Kraken.Program.directivesAtAddress_append_left (pre ++ sub) post pc

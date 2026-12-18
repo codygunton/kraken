@@ -74,6 +74,8 @@ def corpus : List String := [
   "loopw foo", "loopew foo", "loopnew foo",
   "call foo", "call %rax", "call *%rax", "call *(%rsp)", "call *foo(%rip)",
   "jmp %rax", "jmp *%rax", "jmp *8(%rax)", "jmp *-8(%rsp)", "jmp *(,%rax,8)", "jmp *(%eax)", "jmp *4096", "jmp *sym",
+  "movq f@GOTPCREL(%rip), %rax", "leaq f@GOTPCREL(%rip), %rax",
+  "call *f@GOTPCREL(%rip)", "jmp *f@GOTPCREL(%rip)",
   "jmp 8(%rax)", "call (%rsp)", "ret", "nop", "nop 5", "nopl (%rax)", "nopw 0(%rax,%rax,1)",
   "nop %eax", ".align 16", ".align 16, 0x90", ".nop", ".nop 4", ".nops 5", ".nops 0",
   "a:\nb: ret\n\nc:",
@@ -172,6 +174,10 @@ run_meta do
 run_meta do
   let p ← Meta.parse "movq %rax, -16(%rbp,%rcx,8)\nfoo: imul $3, 8(%eax), %ebx\njne foo\ncall %rax\njmp 8(%rax)\njmp *sym\nnop"
   assert! toATT p == "movq %rax, -16(%rbp,%rcx,8)\nfoo:\nimull $3, 8(%eax), %ebx\njne foo\ncall *%rax\njmp *8(%rax)\njmp *sym\nnop"
+
+run_meta do
+  let p ← Meta.parse "movq f@GOTPCREL(%rip), %rax\ncallq *f@GOTPCREL(%rip)"
+  assert! toATT p == "movq f@GOTPCREL(%rip), %rax\ncall *f@GOTPCREL(%rip)"
 
 -- Every program in the hardware test corpus round-trips.
 run_meta do

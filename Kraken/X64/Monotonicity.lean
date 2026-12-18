@@ -12,6 +12,7 @@ theorem ConstExpr.interp!_mono (e : ConstExpr) (hb : ∀ l ∈ e.usedLabels, (L�
     (p : Std.Rco Int64) : @ConstExpr.interp! L₁ e p = @ConstExpr.interp! L₂ e p := by
   induction e with
   | label l => exact Labels.label!_mono hL (hb l List.mem_cons_self)
+  | gotSlot l => simp only [interp!, Labels.gotSlot!, hL.2]
   | add e1 e2 ih1 ih2 | sub e1 e2 ih1 ih2 =>
     simp only [usedLabels, List.mem_append] at hb
     simp only [interp!, ih1 fun l hl => hb l (.inl hl), ih2 fun l hl => hb l (.inr hl)]
