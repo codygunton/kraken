@@ -185,3 +185,7 @@ run_meta do
     if f.path.extension == some "S" then
       unless ← roundtrips (stripDirectives (← IO.FS.readFile f.path)) do
         throwError s!"{f.path} does not round-trip"
+
+-- A directive whose operands contain `:` is not a label.
+#guard stripDirectives ".text\n.L0:\tretq\n\t.ascii \"a:b\"\n\t.file \"path:source\"\n\t.size f, 8 # note:\n" ==
+  ".L0:\tretq\n"
