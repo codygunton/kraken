@@ -1637,6 +1637,20 @@ run_meta do
     jmp *sym
   ⸩].allM agreesWithCombinatorParser
 
+-- A jump table: a label displacement on an index without a base.
+/-- info: ⸨instr| jmp *sym(, %rax, 8) ⸩ : Instr -/
+#guard_msgs in
+#check ⸨instr| jmpq *sym(,%rax,8) ⸩
+
+-- `*` marks a branch target only.
+run_meta do
+  for source in ["movq *%rax, %rbx", "movq *(%rax), %rbx", "pushq *%rax", "addq *sym, %rax"] do
+    let rejected ← try
+      let _ ← Kraken.X64.Parser.Meta.parse source
+      pure false
+    catch _ => pure true
+    unless rejected do throwError "accepted '*' outside a branch target: {source}"
+
 end starred_indirect_targets
 
 end Tests
