@@ -292,6 +292,22 @@ info: ⸨prog|
 
 /--
 info: ⸨prog|
+  movq f@GOTPCREL(%rip), %rax⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog| movq f@GOTPCREL(%rip), %rax ⸩
+
+example : ⸨instr| movq f@GOTPCREL(%rip), %rax ⸩ = ⸨instr| movq ❰.label "f@GOTPCREL"❱(%rip), %rax ⸩ := rfl
+
+/--
+info: ⸨prog|
+  call f@PLT⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog| call f@PLT ⸩
+
+/--
+info: ⸨prog|
   movq 8(%rip), %rax⸩ : List _root_.Directive
 -/
 #guard_msgs (whitespace := lax) in
