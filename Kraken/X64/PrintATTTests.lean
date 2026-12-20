@@ -179,3 +179,7 @@ run_meta do
     if f.path.extension == some "S" then
       unless ← roundtrips (stripDirectives (← IO.FS.readFile f.path)) do
         throwError s!"{f.path} does not round-trip"
+
+#guard stripDirectives ".L0: retq" == ".L0: retq"
+#guard stripDirectives ".ascii \"a:b\"" == ""
+#guard stripDirectives ".size f, 8 # note:" == ""

@@ -101,6 +101,8 @@ public def replaceTabs (input : String) : String := Id.run do
 public def stripDirectives (content : String) : String :=
   "\n".intercalate <| content.splitOn "\n" |>.filter fun line =>
     let line := line.trimAsciiStart.toString
-    !line.startsWith "." || line.any (· == ':')
+    !line.startsWith "." || match line.splitOn ":" with
+      | lbl :: _ :: _ => isAsmIdent lbl.trimAscii.toString
+      | _ => false
 
 end Kraken.Parser
