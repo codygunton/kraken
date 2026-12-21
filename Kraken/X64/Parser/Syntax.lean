@@ -425,6 +425,8 @@ syntax &"vptest" : x64_avx_op
 syntax &"sha256msg1" : x64_avx_op
 /-- Perform a final calculation for the next four SHA-256 message dwords. -/
 syntax &"sha256msg2" : x64_avx_op
+/-- Find the least unsigned word and its index. -/
+syntax &"vphminposuw" : x64_avx_op
 
 /-- SSE/AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_imm_op (behavior := both)
@@ -506,6 +508,8 @@ syntax_affixed (suffixes := avx_wd) "vpblend" : x64_avx3_lane_imm_op
 syntax_affixed (suffixes := avx_ps_pd) "vblend" : x64_avx3_lane_imm_op
 /-- Shuffle packed floating-point values from two sources, within each 16-byte block. -/
 syntax_affixed (suffixes := avx_ps_pd) "vshuf" : x64_avx3_lane_imm_op
+/-- Multiply packed integers, keeping the low half of each product. -/
+syntax_affixed (suffixes := avx_wdq) "vpmull" : x64_avx3_lane_op
 
 /-- Lane-suffixed AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_lane_imm_op (behavior := both)
@@ -544,6 +548,10 @@ syntax &"vpermd" : x64_avx3_op
 syntax &"vpsadbw" : x64_avx3_op
 /-- Move the low quadwords of two sources into the low and the high quadword. -/
 syntax &"vmovlhps" : x64_avx3_op
+/-- Subtract packed binary64 values. -/
+syntax &"vsubpd" : x64_avx3_op
+/-- Multiply the low unsigned doubleword of each quadword into the quadword. -/
+syntax &"vpmuludq" : x64_avx3_op
 
 /-- AVX 3-operand vector instruction mnemonics taking an 8-bit immediate (`$imm, src2, src1, dst`). -/
 declare_syntax_cat x64_avx3_imm_op (behavior := both)
@@ -630,6 +638,27 @@ syntax &"vextractps" : x64_avx_extract_gp_op
 declare_syntax_cat x64_avx_insert_gp_op (behavior := both)
 /-- Insert a packed integer into the first source. -/
 syntax_affixed (suffixes := avx_bwdq) "vpinsr" : x64_avx_insert_gp_op
+
+/-- AVX scalar binary64 3-operand mnemonics (`src2, src1, dst`). -/
+declare_syntax_cat x64_avx_sd3_op (behavior := both)
+/-- Add scalar binary64 values. -/
+syntax &"vaddsd" : x64_avx_sd3_op
+/-- Subtract scalar binary64 values. -/
+syntax &"vsubsd" : x64_avx_sd3_op
+/-- Multiply scalar binary64 values. -/
+syntax &"vmulsd" : x64_avx_sd3_op
+/-- Divide scalar binary64 values. -/
+syntax &"vdivsd" : x64_avx_sd3_op
+
+/-- Convert scalar binary64 to signed 32/64-bit integer with truncation (`vcvttsd2si{,l,q}`). -/
+declare_syntax_cat x64_vcvttsd2si_op (behavior := both)
+/-- Convert scalar binary64 to signed 32/64-bit integer with truncation. -/
+syntax_affixed (suffixes := lq) "vcvttsd2si" : x64_vcvttsd2si_op
+
+/-- Variable blend mnemonics (`mask, src2, src1, dst`). -/
+declare_syntax_cat x64_blendv_op (behavior := both)
+/-- Blend packed floating-point values from two sources, by the top bit of each lane of the mask. -/
+syntax_affixed (suffixes := avx_ps_pd) "vblendv" : x64_blendv_op
 
 /-- Exchange register/memory with register (`xchg*`) mnemonics. -/
 declare_syntax_cat x64_xchg_op (behavior := both)
@@ -809,6 +838,15 @@ syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_av
 syntax withPosition(x64_avx_extract_gp_op ppSpace lineEq x64_imm ", " lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_avx_insert_gp_op ppSpace lineEq x64_imm ", " lineEq x64_operand ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax &"vzeroupper" : x64_instr
+syntax withPosition(x64_avx_sd3_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(&"vroundsd" ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(&"vucomisd" ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_vcvttsd2si_op ppSpace lineEq x64_avx_operand ", " lineEq x64_reg) : x64_instr
+syntax withPosition(x64_blendv_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+/-- Sign-extend the low half of the accumulator (`cbw`, `cwde`, `cdqe`). -/
+syntax &"cbtw" : x64_instr
+syntax &"cwtl" : x64_instr
+syntax &"cltq" : x64_instr
 syntax withPosition(x64_xchg_op ppSpace lineEq x64_operand ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_xadd_op ppSpace lineEq x64_reg ", " lineEq x64_operand) : x64_instr
 /-- An atomic read-modify-write of memory (`lock inc*`, `lock dec*`, `lock xadd*`, `lock cmpxchg*`). -/

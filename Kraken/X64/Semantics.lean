@@ -208,6 +208,61 @@ def sseBinOp (op : Float32 → Float32 → Float32) (a b : BitVec 32) : BitVec 3
   else if b.toFloat32.isNaN then b ||| 0x400000#32
   else let r := op a.toFloat32 b.toFloat32; if r.isNaN then 0xffc00000#32 else r.toBitVec
 
+def BitVec.toFloat64 (v : BitVec 64) : Float :=
+  Float.ofBits (UInt64.ofBitVec v)
+
+def Float.toBitVec (f : Float) : BitVec 64 :=
+  UInt64.toBitVec (Float.toBits f)
+
+/-- Binary64 counterpart to `sseBinOp`: the first NaN operand wins (quieted with bit 51), and an
+invalid operation yields QNaN indefinite `0xfff8000000000000`. -/
+def sseBinOp64 (op : Float → Float → Float) (a b : BitVec 64) : BitVec 64 :=
+  if a.toFloat64.isNaN then a ||| 0x0008000000000000#64
+  else if b.toFloat64.isNaN then b ||| 0x0008000000000000#64
+  else let r := op a.toFloat64 b.toFloat64
+       if r.isNaN then 0xfff8000000000000#64 else r.toBitVec
+
+/-- Truncate a finite `UnpackedFloat` toward zero to an exact integer. -/
+def sseTruncToInt : Float.Model.UnpackedFloat → Option Int
+  | .zero _ => some 0
+  | .finite s m e _ =>
+    let mag : Nat := if 0 ≤ e then m * 2 ^ e.toNat else m / 2 ^ (-e).toNat
+    some (match s with | .positive => (mag : Int) | .negative => -(mag : Int))
+  | .infinity _ | .notANumber => none
+
+/-- `vcvttsd2si`: IEEE-754 `binary64` to signed integer truncating toward zero;
+out-of-range, infinity, or NaN yields integer indefinite (`intMin`). -/
+def sseCvtTsd2Si (n : Width) (a : BitVec 64) : n.type :=
+  match sseTruncToInt (Float.Model.UnpackedFloat.unpack .binary64 a) with
+  | some z =>
+    if -(2 ^ (n.bits - 1) : Int) ≤ z ∧ z < (2 ^ (n.bits - 1) : Int) then
+      BitVec.ofInt n.bits z
+    else BitVec.intMin n.bits
+  | none => BitVec.intMin n.bits
+
+/-- `vroundsd`: IEEE-754 `binary64` rounded to an integral value, to nearest even (`mode` 0), down
+(1), up (2), or toward zero (3) (Intel SDM Vol. 2, ROUNDSD). A NaN is quieted; zeros, infinities,
+and finite values with no fraction bits are unchanged; a result of zero keeps the sign. -/
+def sseRoundSd (mode : BitVec 2) (a : BitVec 64) : BitVec 64 :=
+  match Float.Model.UnpackedFloat.unpack .binary64 a with
+  | .notANumber => a ||| 0x0008000000000000#64
+  | .finite s m e _ =>
+    if 0 ≤ e then a else
+    let k := (-e).toNat
+    let q := m / 2 ^ k
+    let r := m % 2 ^ k
+    let negative := s matches .negative
+    let up := match mode.toNat with
+      | 0 => r > 2 ^ (k - 1) || (r == 2 ^ (k - 1) && q % 2 == 1)
+      | 1 => negative && r != 0
+      | 2 => !negative && r != 0
+      | _ => false
+    let n := if up then q + 1 else q
+    if n = 0 then a &&& 0x8000000000000000#64
+    else Float.Model.UnpackedFloat.pack .binary64
+      (Float.Model.UnpackedFloat.ofInt .binary64 (if negative then -(n : Int) else n))
+  | .zero _ | .infinity _ => a
+
 structure StatusFlags where
   cf : Bool
   pf : Bool
@@ -216,6 +271,16 @@ structure StatusFlags where
   sf : Bool
   of : Bool
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
+
+/-- `vucomisd` status flags (`cf, pf, af, zf, sf, of`). -/
+def sseUcomisdFlags (a b : BitVec 64) : StatusFlags :=
+  match Float.Model.UnpackedFloat.compare
+      (Float.Model.UnpackedFloat.unpack .binary64 a)
+      (Float.Model.UnpackedFloat.unpack .binary64 b) with
+  | none     => ⟨true,  true,  false, true,  false, false⟩
+  | some .lt => ⟨true,  false, false, false, false, false⟩
+  | some .eq => ⟨false, false, false, true,  false, false⟩
+  | some .gt => ⟨false, false, false, false, false, false⟩
 
 structure MachineData where -- does not include code or program position
   regs : Reg64s := {}
@@ -377,6 +442,14 @@ def AvxRegOrMem.interpLow {w} [Labels] [AddressSize]
 match o with
   | .avx r => ret ((s.zmms.get r).take n.bits) s
   | .mem a => s.load ((a.interp s.regs p).zeroExtend _) n ret
+
+/-- Read the low 64 bits of an `AvxReg` or an unaligned 8-byte memory operand. -/
+def AvxRegOrMem.interp64 {w} [Labels] [AddressSize]
+  (o : AvxRegOrMem w) (s : MachineData) (p : Std.Rco Int64)
+  (ret : BitVec 64 → MachineData → Effects) :=
+match o with
+  | .avx r => ret ((s.zmms.get r).take 64) s
+  | .mem a => s.load ((a.interp s.regs p).zeroExtend _) .W64 ret
 
 @[kstep]
 def MachineData.setReg (s : MachineData) {w} (r : Reg w) (v : w.type) : MachineData :=
@@ -553,6 +626,9 @@ set_option maxHeartbeats 1000000
     src.interp s p (fun src s =>
     let v := if cc.interp s.status then src else s.regs.get dst
     next (s.setReg dst v))
+  | .cbw =>
+    let acc : Reg w := .low .rax w
+    next (s.setReg acc (((s.regs.get acc).take (w.bits / 2)).signExtend w.bits))
 -- Arithmetic
   | .lea dst src => next (s.setReg dst ((src.interp s.regs p).zeroExtend _))
   | .add dst src =>
@@ -1370,6 +1446,57 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.unpack .W64 (high := false) a b) p next))
+  -- The scalar binary64 operations replace the low quadword of the first source.
+  | .vaddsd dst src1 src2 =>
+    src2.interp64 s p (fun b s =>
+      let a := (s.zmms.get src1).take 64
+      next (s.setAvxReg dst ((s.zmms.get src1).replaceLow (sseBinOp64 (· + ·) a b))))
+  | .vsubsd dst src1 src2 =>
+    src2.interp64 s p (fun b s =>
+      let a := (s.zmms.get src1).take 64
+      next (s.setAvxReg dst ((s.zmms.get src1).replaceLow (sseBinOp64 (· - ·) a b))))
+  | .vmulsd dst src1 src2 =>
+    src2.interp64 s p (fun b s =>
+      let a := (s.zmms.get src1).take 64
+      next (s.setAvxReg dst ((s.zmms.get src1).replaceLow (sseBinOp64 (· * ·) a b))))
+  | .vdivsd dst src1 src2 =>
+    src2.interp64 s p (fun b s =>
+      let a := (s.zmms.get src1).take 64
+      next (s.setAvxReg dst ((s.zmms.get src1).replaceLow (sseBinOp64 (· / ·) a b))))
+  -- Bit 2 of the immediate picks the MXCSR rounding mode, which Kraken does not model: it is taken to
+  -- be its default, to nearest even. Bit 3 only masks the precision exception.
+  | .vroundsd dst src1 src2 imm =>
+    src2.interp64 s p (fun b s =>
+      let imm := (imm.interp! p).toBitVec.take 8
+      let mode := if imm.getLsbD 2 then 0#2 else imm.extractLsb' 0 2
+      next (s.setAvxReg dst ((s.zmms.get src1).replaceLow (sseRoundSd mode b))))
+  | .vucomisd src1 src2 =>
+    src2.interp64 s p (fun b s =>
+      let a := (s.zmms.get src1).take 64
+      next { s with status := sseUcomisdFlags a b })
+  | .vcvttsd2si n dst src =>
+    src.interp64 s p (fun a s =>
+      next (s.setReg dst (sseCvtTsd2Si n a)))
+  | .vsubpd dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp .W64 (sseBinOp64 (· - ·)) a b) p next))
+  -- The low doubleword of each quadword, multiplied into the whole quadword.
+  | .vpmuludq dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp .W64
+        (fun x y => (x.setWidth 32).setWidth _ * (y.setWidth 32).setWidth _) a b) p next))
+  | .vpmull n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth (· * ·) a b) p next))
+  | .vblendvp n dst src1 src2 mask =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.blendVariable n.bits a b (s.zmms.get mask)) p next))
+  | .vphminposuw dst src =>
+    src.interp s p (fun a s => s.setAvx dst a.minPosWords p next)
 
 @[kstep]
 def Instr.interp [Labels]

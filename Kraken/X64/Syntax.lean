@@ -207,6 +207,9 @@ inductive Operation (w : Width)
   | pop  (_ : Dst w)
   | setcc (_ : CondCode) (_ : Dst w) -- {_ : w = .W8}
   | cmovcc (_ : CondCode) (_ : Reg w) (src : RegOrMem w)
+  -- `cbw`, `cwde` or `cdqe` (AT&T `cbtw`, `cwtl`, `cltq`): sign-extend the low half of the
+  -- accumulator to its `w` bits
+  | cbw
   -- String moves and stores, once or with a `rep` prefix
   | movs (rep : Bool)
   | stos (rep : Bool)
@@ -415,6 +418,21 @@ inductive AvxOperation (w : AvxWidth)
   | vunpcklp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vunpckhp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vmovlhps (_ : AvxDst .W128) (src1 src2 : AvxRegOrMem .W128)
+  -- AVX scalar binary64 operations, on the low quadword
+  | vaddsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vsubsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vmulsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vdivsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vroundsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vucomisd (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vcvttsd2si (n : Width) (_ : Reg n) (src : AvxRegOrMem w)
+  -- AVX packed binary64 operations
+  | vsubpd (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  -- AVX and AVX2 integer multiplies, variable blends, and horizontal minimum
+  | vpmuludq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpmull (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vblendvp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (mask : AvxReg w)
+  | vphminposuw (_ : AvxDst .W128) (src : AvxRegOrMem .W128)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 /-- The register width the parser gives the source of a widening move from `n` to `m` bits at

@@ -65,6 +65,13 @@ open Lean Meta Kraken.X64.Parser
   "vunpckhps xmm2, xmm1, xmm0"
 #guard (AvxOperation.vmovlhps (w := .W128) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm0))).toStr ==
   "vmovlhps xmm2, xmm1, xmm0"
+#guard (AvxOperation.vmulsd (w := .W128) (.xmm .mm0) (.xmm .mm1)
+  (.mem { base := some (.reg .rax), idx := none })).toStr == "vmulsd xmm0, xmm1, QWORD PTR [rax+0]"
+#guard (AvxOperation.vroundsd (w := .W128) (.xmm .mm0) (.xmm .mm1) (.avx (.xmm .mm2))
+  (.int64 9)).toStr == "vroundsd xmm0, xmm1, xmm2, 9"
+#guard (AvxOperation.vblendvp .W64 (w := .W256) (.avx (.ymm .mm0)) (.avx (.ymm .mm1)) (.avx (.ymm .mm2))
+  (.ymm .mm3)).toStr == "vblendvpd ymm0, ymm1, ymm2, ymm3"
+#guard (Operation.cbw (w := .W64)).toStr == "cdqe"
 #guard (AvxOperation.vinserti64x4 (w := .W512) (.avx (.zmm .mm16)) (.avx (.zmm .mm15)) (.avx (.ymm .mm14))
   (.label "L")).toStr == "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L"
 #guard (AvxOperation.vpclmulqdq (w := .W256) (.avx (.ymm .mm7)) (.avx (.ymm .mm6)) (.avx (.ymm .mm5))

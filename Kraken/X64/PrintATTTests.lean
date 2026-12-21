@@ -179,6 +179,13 @@ def corpus : List String := [
   "vblendpd $5, %ymm1, %ymm2, %ymm3", "vshufpd $1, %xmm1, %xmm1, %xmm2", "vshufpd $0xa, (%rax), %ymm2, %ymm3",
   "vunpcklps %xmm2, %xmm0, %xmm0", "vunpckhps (%rax), %ymm1, %ymm2", "vunpcklpd -8(%r9), %xmm1, %xmm1",
   "vunpckhpd %ymm0, %ymm1, %ymm2", "vmovlhps %xmm0, %xmm1, %xmm2",
+  "vaddsd %xmm2, %xmm1, %xmm0", "vsubsd 8(%rsp), %xmm1, %xmm0", "vmulsd sym(%rip), %xmm0, %xmm0",
+  "vdivsd 16(%rsp), %xmm1, %xmm0", "vroundsd $9, %xmm2, %xmm1, %xmm0", "vroundsd $1, (%rax), %xmm1, %xmm0",
+  "vucomisd (%rax), %xmm0", "vcvttsd2sil %xmm0, %eax", "vcvttsd2siq (%rax), %rbx",
+  "vsubpd (%rax), %ymm1, %ymm0", "vpmuludq %ymm2, %ymm1, %ymm0", "vpmuludq 32(%rsp), %xmm1, %xmm0",
+  "vpmulld %xmm2, %xmm1, %xmm0", "vpmullw (%rax), %ymm1, %ymm0", "vblendvpd %ymm3, %ymm2, %ymm1, %ymm0",
+  "vblendvps %xmm3, (%rax), %xmm1, %xmm0", "vphminposuw %xmm1, %xmm0", "vphminposuw 16(%rsp), %xmm2",
+  "cbtw", "cwtl", "cltq",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",
   ".long sym", "a:\nb:\n  .long b-a", ".long -1",
