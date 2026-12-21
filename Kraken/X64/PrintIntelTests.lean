@@ -79,7 +79,14 @@ run_meta do
     ("vpsllq $L, %ymm9, %ymm10", "vpsllq ymm10, ymm9, OFFSET L"),
     ("vpternlogd $L, %zmm11, %zmm12, %zmm13", "vpternlogd zmm13, zmm12, zmm11, OFFSET L"),
     ("vshufps $L, %zmm5, %zmm6, %zmm7", "vshufps zmm7, zmm6, zmm5, OFFSET L"),
-    ("vinserti64x4 $L, %ymm14, %zmm15, %zmm16", "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L")
+    ("vinserti64x4 $L, %ymm14, %zmm15, %zmm16", "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L"),
+    ("vinserti128 $L, %xmm1, %ymm2, %ymm3", "vinserti128 ymm3, ymm2, xmm1, OFFSET L"),
+    ("vinsertf128 $L, %xmm1, %ymm2, %ymm3", "vinsertf128 ymm3, ymm2, xmm1, OFFSET L"),
+    ("vextracti128 $L, %ymm2, %xmm3", "vextracti128 xmm3, ymm2, OFFSET L"),
+    ("vextractf128 $L, %ymm2, %xmm3", "vextractf128 xmm3, ymm2, OFFSET L"),
+    ("vperm2f128 $L, %ymm1, %ymm2, %ymm3", "vperm2f128 ymm3, ymm2, ymm1, OFFSET L"),
+    ("vpermq $L, %ymm1, %ymm2", "vpermq ymm2, ymm1, OFFSET L"),
+    ("vpermpd $L, %ymm1, %ymm2", "vpermpd ymm2, ymm1, OFFSET L")
   ]
   for (att, expected) in cases do
     let got ← toIntel att

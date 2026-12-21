@@ -259,6 +259,58 @@ private def at0x1008 {w} : AvxRegOrMem w := .mem { base := none, idx := none, di
   a.permute2Halves b 0x83#8 ==
     0x00000000000000000000000000000000_33333333333333333333333333333333#256
 
+/-! `vpermq` and `vpermpd` pick each qword of a 32-byte block by two bits of the immediate. -/
+
+#guard
+  let a := 0x3333333333333333_2222222222222222_1111111111111111_0000000000000000#256
+  a.permuteQwords 0x1b#8 ==
+    0x0000000000000000_1111111111111111_2222222222222222_3333333333333333#256 &&
+  a.permuteQwords 0xd8#8 ==
+    0x3333333333333333_1111111111111111_2222222222222222_0000000000000000#256
+#guard
+  let lo := 0x3333333333333333_2222222222222222_1111111111111111_0000000000000000#256
+  let hi := 0x7777777777777777_6666666666666666_5555555555555555_4444444444444444#256
+  (hi ++ lo).permuteQwords 0x4e#8 ==
+    0x5555555555555555_4444444444444444_7777777777777777_6666666666666666#256 ++
+    0x1111111111111111_0000000000000000_3333333333333333_2222222222222222#256
+
+/-! `vinserti128` and `vextracti128` (like `vinsertf128` and `vextractf128`) select a 128-bit half
+    by bit 0 of the immediate, and zero the destination's bits above the operation width. -/
+
+private def runAvxState {w} (st : MachineData) (op : AvxOperation w) : Option MachineData :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  match op.interp ⟨0, 1⟩ st (fun s => .done ⟨s, 1⟩) with
+  | .done ⟨s', _⟩ => some s'
+  | _ => none
+
+#guard
+  let lo := 0x0102030405060708_1112131415161718#128
+  let hi := 0x2122232425262728_3132333435363738#128
+  let ins := 0xa1a2a3a4a5a6a7a8_b1b2b3b4b5b6b7b8#128
+  let st : MachineData :=
+    { zmms := ((({} : RegZmms).set (.ymm .mm0) (hi ++ lo)).set (.xmm .mm1) ins).set (.zmm .mm3)
+        (BitVec.allOnes 512) }
+  let ins0 := runAvxState st (w := .W256)
+    (.vinserti128 (.avx (.ymm .mm2)) (.avx (.ymm .mm0)) (.avx (.xmm .mm1)) (.int64 2))
+  let ins1 := runAvxState st (w := .W256)
+    (.vinsertf128 (.avx (.ymm .mm2)) (.avx (.ymm .mm0)) (.avx (.xmm .mm1)) (.int64 3))
+  let ext0 := runAvxState st (w := .W256) (.vextracti128 (.avx (.xmm .mm3)) (.avx (.ymm .mm0)) (.int64 2))
+  let ext1 := runAvxState st (w := .W256) (.vextractf128 (.avx (.xmm .mm3)) (.avx (.ymm .mm0)) (.int64 1))
+  ins0.map (·.zmms.get (.zmm .mm2)) == some ((hi ++ ins).zeroExtend 512) &&
+  ins1.map (·.zmms.get (.zmm .mm2)) == some ((ins ++ lo).zeroExtend 512) &&
+  ext0.map (·.zmms.get (.zmm .mm3)) == some (lo.zeroExtend 512) &&
+  ext1.map (·.zmms.get (.zmm .mm3)) == some (hi.zeroExtend 512)
+
+/-! The memory operand of a 128-bit insert or extract is 16 bytes wide. -/
+
+#guard accessChecks (runAvx (w := .W256)
+    (.vextracti128 at0x1010 (.avx (.ymm .mm0)) (.int64 1))) ==
+  some ([], [(0x1010, 0x1020)])
+#guard accessChecks (runAvx (w := .W256)
+    (.vinserti128 (.avx (.ymm .mm0)) (.avx (.ymm .mm1)) at0x1010 (.int64 1))) ==
+  some ([(0x1010, 0x1020)], [])
+
 /-! A legacy SSE unpack faults on a memory operand that is not 16-byte aligned, and the VEX form does not. -/
 
 #guard match runAvx (w := .W128) (.punpckl .W8 (.avx (.xmm .mm0)) at0x1008) with

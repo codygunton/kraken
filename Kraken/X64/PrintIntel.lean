@@ -270,6 +270,14 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpermi2{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vinserti64x4 dst a b imm =>
     s!"vinserti64x4 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vinsertf128 dst a b imm =>
+    s!"vinsertf128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vinserti128 dst a b imm =>
+    s!"vinserti128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vextractf128 dst src imm =>
+    s!"vextractf128 {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .vextracti128 dst src imm =>
+    s!"vextracti128 {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .vpsll n dst src count =>
     s!"vpsll{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {count.toStr addr_w}"
   | .vpsrl n dst src count =>
@@ -284,6 +292,10 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpunpckh{unpackSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vperm2i128 dst a b imm =>
     s!"vperm2i128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vperm2f128 dst a b imm =>
+    s!"vperm2f128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vpermq dst src imm => s!"vpermq {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .vpermpd dst src imm => s!"vpermpd {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where
