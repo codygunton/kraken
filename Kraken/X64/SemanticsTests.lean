@@ -268,6 +268,13 @@ private def at0x1008 {w} : AvxRegOrMem w := .mem { base := none, idx := none, di
   | .require_read_access .. => true
   | _ => false
 
+/-! A widening move reads only the lanes it widens from memory. -/
+
+#guard accessChecks (runAvx (w := .W256) (.vpmovzx .W8 .W64 (sw := .W128) (.ymm .mm0) at0x1010)) ==
+  some ([(0x1010, 0x1014)], [])
+#guard accessChecks (runAvx (w := .W128) (.vpmovsx .W16 .W32 (sw := .W128) (.xmm .mm0) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+
 section nop_and_align
 
 private def nopAlignProg : Program := ⸨prog|

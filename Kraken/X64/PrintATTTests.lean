@@ -120,6 +120,11 @@ def corpus : List String := [
   "vpunpcklqdq 32(%rsp), %ymm9, %ymm10", "vpunpckhbw %zmm1, %zmm2, %zmm3", "vpunpckhwd %ymm4, %ymm5, %ymm6",
   "vpunpckhdq (%rax), %xmm7, %xmm8", "vpunpckhqdq %ymm9, %ymm10, %ymm11",
   "vperm2i128 $0x20, %ymm1, %ymm2, %ymm3", "vperm2i128 $0x31, (%rax), %ymm4, %ymm5",
+  "vpsubq %ymm1, %ymm2, %ymm3", "vpsubb (%rax), %xmm4, %xmm5", "vpmaxud %ymm1, %ymm2, %ymm3",
+  "vpminub 32(%rsp), %ymm4, %ymm5", "vpsadbw %ymm1, %ymm2, %ymm3", "vpacksswb %ymm1, %ymm2, %ymm3",
+  "vpackusdw (%rax), %xmm4, %xmm5", "vpackssdw %xmm6, %xmm7, %xmm8",
+  "vpackuswb 32(%rsp), %ymm9, %ymm10", "vpmovzxbw %xmm0, %ymm1", "vpmovzxbw (%rax), %xmm2",
+  "vpmovsxbq 4(%rsp), %ymm3", "vpmovzxdq %xmm4, %ymm5", "vpmovsxwd (%rax,%rdx,2), %ymm6",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",
   ".long sym", "a:\nb:\n  .long b-a", ".long -1",

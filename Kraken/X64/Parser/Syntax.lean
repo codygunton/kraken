@@ -259,6 +259,18 @@ declare_affixes avx_unpack
   | /-- 32-bit doubleword elements, interleaved into quadwords. -/        "dq"
   | /-- 64-bit quadword elements, interleaved into double quadwords. -/   "qdq"
 
+declare_affixes avx_pack
+  | /-- 16-bit word elements, narrowed to bytes. -/                       "wb"
+  | /-- 32-bit doubleword elements, narrowed to words. -/                 "dw"
+
+declare_affixes avx_ext
+  | /-- 8-bit byte elements, widened to words. -/                         "bw"
+  | /-- 8-bit byte elements, widened to doublewords. -/                   "bd"
+  | /-- 8-bit byte elements, widened to quadwords. -/                     "bq"
+  | /-- 16-bit word elements, widened to doublewords. -/                  "wd"
+  | /-- 16-bit word elements, widened to quadwords. -/                    "wq"
+  | /-- 32-bit doubleword elements, widened to quadwords. -/              "dq"
+
 /-- Binary ALU/move mnemonics taking `(src : Operand, dst : RegOrMem)`. -/
 declare_syntax_cat x64_bin_op (behavior := both)
 /-- Integer addition (`dst ← dst + src`). -/
@@ -421,6 +433,16 @@ syntax_affixed (suffixes := avx_bwdq) "vpermi2" : x64_avx3_lane_op
 syntax_affixed (suffixes := avx_unpack) "vpunpckl" : x64_avx3_lane_op
 /-- Unpack and interleave the high-order elements of the two sources, within each 16-byte block. -/
 syntax_affixed (suffixes := avx_unpack) "vpunpckh" : x64_avx3_lane_op
+/-- Subtract packed integers. -/
+syntax_affixed (suffixes := avx_bwdq) "vpsub" : x64_avx3_lane_op
+/-- Maximum of packed unsigned integers. -/
+syntax_affixed (suffixes := avx_bwdq) "vpmaxu" : x64_avx3_lane_op
+/-- Minimum of packed unsigned integers. -/
+syntax_affixed (suffixes := avx_bwdq) "vpminu" : x64_avx3_lane_op
+/-- Pack signed integers into narrower ones with signed saturation, within each 16-byte block. -/
+syntax_affixed (suffixes := avx_pack) "vpackss" : x64_avx3_lane_op
+/-- Pack signed integers into narrower ones with unsigned saturation, within each 16-byte block. -/
+syntax_affixed (suffixes := avx_pack) "vpackus" : x64_avx3_lane_op
 
 /-- Lane-suffixed AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_lane_imm_op (behavior := both)
@@ -453,6 +475,8 @@ syntax &"vpandn" : x64_avx3_op
 syntax &"vpor" : x64_avx3_op
 /-- Bitwise XOR. -/
 syntax &"vpxor" : x64_avx3_op
+/-- Sums of the absolute differences of unsigned bytes, in each quadword. -/
+syntax &"vpsadbw" : x64_avx3_op
 
 /-- AVX 3-operand vector instruction mnemonics taking an 8-bit immediate (`$imm, src2, src1, dst`). -/
 declare_syntax_cat x64_avx3_imm_op (behavior := both)
@@ -464,6 +488,13 @@ syntax &"vshufps" : x64_avx3_imm_op
 syntax &"vinserti64x4" : x64_avx3_imm_op
 /-- Permute the 128-bit halves of two 256-bit sources. -/
 syntax &"vperm2i128" : x64_avx3_imm_op
+
+/-- Widening move mnemonics (`src, dst`): the low lanes of the source into wider lanes. -/
+declare_syntax_cat x64_avx_ext_op (behavior := both)
+/-- Widen packed integers with zero extension. -/
+syntax_affixed (suffixes := avx_ext) "vpmovzx" : x64_avx_ext_op
+/-- Widen packed integers with sign extension. -/
+syntax_affixed (suffixes := avx_ext) "vpmovsx" : x64_avx_ext_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -604,6 +635,7 @@ syntax withPosition(x64_avx_lane_imm_op ppSpace lineEq x64_imm ", " lineEq x64_a
 syntax withPosition(x64_sse_shift_op ppSpace lineEq x64_avx_shift_count ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(x64_avx_shift_op ppSpace lineEq x64_avx_shift_count ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(x64_avx3_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+syntax withPosition(x64_avx_ext_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_reg) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

@@ -199,6 +199,14 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpunpckl n d a b => s!"vpunpckl{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpunpckh n d a b => s!"vpunpckh{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vperm2i128 d a b i => s!"vperm2i128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpsub n d a b => s!"vpsub{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmaxu n d a b => s!"vpmaxu{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpminu n d a b => s!"vpminu{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpsadbw d a b => s!"vpsadbw {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpackss n d a b => s!"vpackss{packSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpackus n d a b => s!"vpackus{packSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmovzx n m d x => s!"vpmovzx{laneSuffix n}{laneSuffix m} {avxRm aw x}, {avxReg d}"
+  | .vpmovsx n m d x => s!"vpmovsx{laneSuffix n}{laneSuffix m} {avxRm aw x}, {avxReg d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

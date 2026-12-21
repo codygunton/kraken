@@ -663,12 +663,13 @@ def elabAvxImmOp (stx : TSyntax `x64_avx_imm_op) : TermElabM Expr := withRef stx
   | _                          => throwError "invalid AVX immediate mnemonic"
 
 /-- Split a lane-suffixed packed mnemonic into its `(stem, laneWidth)` pair. The suffix of an unpack
-    mnemonic is the lane width, then that of a pair of lanes (`bw`, `wd`, `dq`, `qdq`). -/
+    mnemonic is the lane width, then that of a pair of lanes (`bw`, `wd`, `dq`, `qdq`); that of a
+    pack mnemonic is the reverse (`wb`, `dw`). -/
 def splitLaneSuffixed (stx : Syntax) : TermElabM (String × Width) := withRef stx do
   let (stem, sfx) ← splitSuffixed stx
   match sfx with
-  | "b" | "bw"  => return (stem, .W8)
-  | "w" | "wd"  => return (stem, .W16)
+  | "b" | "bw" | "wb" => return (stem, .W8)
+  | "w" | "wd" | "dw" => return (stem, .W16)
   | "d" | "dq"  => return (stem, .W32)
   | "q" | "qdq" => return (stem, .W64)
   | sfx => throwError "invalid lane width suffix '{sfx}'"
@@ -686,6 +687,11 @@ def elabAvx3LaneOp : String → TermElabM Expr
   | "vpermi2"  => pure (mkConst ``AvxOperation.vpermi2)
   | "vpunpckl" => pure (mkConst ``AvxOperation.vpunpckl)
   | "vpunpckh" => pure (mkConst ``AvxOperation.vpunpckh)
+  | "vpsub"    => pure (mkConst ``AvxOperation.vpsub)
+  | "vpmaxu"   => pure (mkConst ``AvxOperation.vpmaxu)
+  | "vpminu"   => pure (mkConst ``AvxOperation.vpminu)
+  | "vpackss"  => pure (mkConst ``AvxOperation.vpackss)
+  | "vpackus"  => pure (mkConst ``AvxOperation.vpackus)
   | stem       => throwError "invalid packed 3-operand mnemonic '{stem}'"
 
 /-- The `AvxOperation` constructor for the stem of an `x64_avx_lane_imm_op`. -/
@@ -713,6 +719,7 @@ def elabAvx3Op (stx : TSyntax `x64_avx3_op) : TermElabM Expr := withRef stx do
   | `(x64_avx3_op| vpandn)   => pure (mkConst ``AvxOperation.vpandn)
   | `(x64_avx3_op| vpor)     => pure (mkConst ``AvxOperation.vpor)
   | `(x64_avx3_op| vpxor)    => pure (mkConst ``AvxOperation.vpxor)
+  | `(x64_avx3_op| vpsadbw)  => pure (mkConst ``AvxOperation.vpsadbw)
   | _                        => throwError "invalid AVX 3-operand mnemonic"
 
 /-- The `AvxOperation` constructor of an `x64_avx3_imm_op`. -/
@@ -745,6 +752,13 @@ def evalVmovGpWidth (stx : TSyntax `x64_vmov_gp_op) : TermElabM Width := withRef
   | `(x64_vmov_gp_op| vmovd) => pure .W32
   | `(x64_vmov_gp_op| vmovq) => pure .W64
   | _                        => throwError "invalid VEX scalar move mnemonic"
+
+/-- The lane widths of a widening move suffix, before and after. -/
+def evalExtLaneSuffix (sfx : String) : TermElabM (Width × Width) :=
+  match sfx with
+  | "bw" => pure (.W8, .W16) | "bd" => pure (.W8, .W32) | "bq" => pure (.W8, .W64)
+  | "wd" => pure (.W16, .W32) | "wq" => pure (.W16, .W64) | "dq" => pure (.W32, .W64)
+  | sfx  => throwError "invalid widening suffix '{sfx}'"
 
 /-- The `Operation` constructor for the stem of an `x64_shift_op`. -/
 def elabShiftOp : String → TermElabM Expr
@@ -946,6 +960,20 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
   | `(x64_instr| $op:x64_avx3_imm_op $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
     mkAvxInstr do
       mkAvx3ImmOp (← elabAvx3ImmOp op) imm src2 src1 dst
+  | `(x64_instr| $op:x64_avx_ext_op $src:x64_avx_operand, $dst:x64_avx_reg) =>
+    let (stem, sfx) ← splitSuffixed op
+    let (n, m) ← withRef op <| evalExtLaneSuffix sfx
+    mkAvxInstr do
+      let mk ← match stem with
+        | "vpmovzx" => pure (mkConst ``AvxOperation.vpmovzx)
+        | "vpmovsx" => pure (mkConst ``AvxOperation.vpmovsx)
+        | stem      => throwErrorAt op "invalid widening move mnemonic '{stem}'"
+      let dst ← elabAvxReg dst
+      let some w := evalAvxWidth? (← instantiateMVars (← getOperandWidth))
+        | throwError "could not infer operand width"
+      let sw := extSourceWidth n m w
+      let src ← withAvxOperandWidth sw (elabAvxRegOrMem src)
+      mkAppWidth mk #[toExpr n, toExpr m, toExpr sw, dst, src]
   | `(x64_instr| $op:x64_vmov_gp_op $src:x64_avx_reg, $dst:x64_avx_reg) =>
     let n ← evalVmovGpWidth op
     if n != .W64 then throwErrorAt op "vmovd takes no two xmm operands"

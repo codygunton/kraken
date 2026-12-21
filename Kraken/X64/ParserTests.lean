@@ -1179,6 +1179,20 @@ vpunpckhdq (%rax), %xmm7, %xmm8
 vpunpckhqdq %ymm9, %ymm10, %ymm11
 vperm2i128 $0x20, %ymm1, %ymm2, %ymm3
 vperm2i128 $0x31, (%rax), %ymm4, %ymm5
+vpsubq %ymm1, %ymm2, %ymm3
+vpsubb (%rax), %xmm4, %xmm5
+vpmaxud %ymm1, %ymm2, %ymm3
+vpminub 32(%rsp), %ymm4, %ymm5
+vpsadbw %ymm1, %ymm2, %ymm3
+vpacksswb %ymm1, %ymm2, %ymm3
+vpackusdw (%rax), %xmm4, %xmm5
+vpackssdw %xmm6, %xmm7, %xmm8
+vpackuswb 32(%rsp), %ymm9, %ymm10
+vpmovzxbw %xmm0, %ymm1
+vpmovzxbw (%rax), %xmm2
+vpmovsxbq 4(%rsp), %ymm3
+vpmovzxdq %xmm4, %ymm5
+vpmovsxwd (%rax,%rdx,2), %ymm6
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -1444,6 +1458,47 @@ info: ⸨prog|
 ⸩
 
 end unpack
+
+section int_misc
+
+#guard ⸨instr| vpsubq %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpsub .W64 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)))
+#guard ⸨instr| vpacksswb %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpackss .W8 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)))
+#guard ⸨instr| vpackusdw %xmm1, %xmm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W128 (.vpackus .W16 (.avx (.xmm .mm3)) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)))
+#guard ⸨instr| vpmovzxbw %xmm0, %ymm1 ⸩ =
+  Instr.avx .W64 .W256 (.vpmovzx .W8 .W16 (.ymm .mm1) (.avx (.xmm .mm0)))
+#guard ⸨instr| vpmovsxbq 4(%rsp), %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpmovsx .W8 .W64 (sw := .W128) (.ymm .mm3)
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 4 }))
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vpmovzxbw %ymm0, %ymm1 ⸩
+
+/--
+info: ⸨prog|
+  vpsubq %ymm1, %ymm2, %ymm3
+  vpmaxud 32(%rsp), %ymm4, %ymm5
+  vpsadbw %xmm1, %xmm2, %xmm3
+  vpacksswb %ymm1, %ymm2, %ymm3
+  vpackusdw (%rax), %xmm4, %xmm5
+  vpmovzxbw %xmm0, %ymm1
+  vpmovsxdq (%rax), %xmm2⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vpsubq %ymm1, %ymm2, %ymm3
+  vpmaxud 32(%rsp), %ymm4, %ymm5
+  vpsadbw %xmm1, %xmm2, %xmm3
+  vpacksswb %ymm1, %ymm2, %ymm3
+  vpackusdw (%rax), %xmm4, %xmm5
+  vpmovzxbw %xmm0, %ymm1
+  vpmovsxdq (%rax), %xmm2
+⸩
+
+end int_misc
 
 section nop_and_align
 

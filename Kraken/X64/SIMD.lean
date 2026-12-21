@@ -163,6 +163,19 @@ def BitVec.alignBytes {w : Nat} (hi lo : BitVec w) (imm : BitVec 8) : BitVec w :
 def BitVec.blendWords {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
   BitVec.ofLanes w 16 fun i => if imm.getLsbD (i % 8) then b.lane 16 i else a.lane 16 i
 
+/-- `x`, as a signed integer, clamped to the signed integers of `n` bits. -/
+def BitVec.signedSaturate {m : Nat} (n : Nat) (x : BitVec m) : BitVec n :=
+  .ofInt n (max (-2 ^ (n - 1)) (min (2 ^ (n - 1) - 1) x.toInt))
+
+/-- `x`, as a signed integer, clamped to the unsigned integers of `n` bits. -/
+def BitVec.unsignedSaturate {m : Nat} (n : Nat) (x : BitVec m) : BitVec n :=
+  .ofInt n (max 0 (min (2 ^ n - 1) x.toInt))
+
+/-- The sum of the absolute differences of the unsigned bytes of `a` and `b`. -/
+def BitVec.sumAbsDiffBytes (a b : BitVec 64) : BitVec 64 :=
+  .ofNat 64 ((List.range 8).foldl
+    (fun acc i => acc + ((a.lane 8 i).toNat - ((b.lane 8 i).toNat : Int)).natAbs) 0)
+
 /-- Each lane of `laneW` bits of `a`, mapped by `f`. -/
 def BitVec.mapLanes {simdW : AvxWidth} (laneW : LaneWidth)
     (f : BitVec laneW.bits → BitVec laneW.bits) (a : BitVec simdW.bits)
@@ -174,6 +187,24 @@ def BitVec.packedBinOp {simdW : AvxWidth} (laneW : LaneWidth)
     (op : BitVec laneW.bits → BitVec laneW.bits → BitVec laneW.bits) (a b : BitVec simdW.bits)
     (h : laneW.bits < simdW.bits := by grind) : BitVec simdW.bits :=
   (Lanes.zipWith op (a.toLanes laneW) (b.toLanes laneW)).toBitVec
+
+/-- Lanes of `2 * laneW.bits` bits of `a` and `b`, each narrowed by `narrow`, within each 16-byte
+block: those of the block of `a`, then those of the block of `b`. -/
+def BitVec.pack {simdW : AvxWidth} (laneW : LaneWidth)
+    (narrow : BitVec (2 * laneW.bits) → BitVec laneW.bits) (a b : BitVec simdW.bits)
+    (h : laneW.bits < simdW.bits := by grind) : BitVec simdW.bits :=
+  let half := 64 / laneW.bits
+  (Lanes.ofFn laneW simdW (fun i =>
+    let source := if i % (2 * half) < half then a else b
+    narrow (source.lane (2 * laneW.bits) (half * (i / (2 * half)) + i % half))) h).toBitVec
+
+/-- The vector of `simdW` bits whose lanes of `m` bits are the lowest lanes of `n` bits of `x`,
+extended with copies of their sign bit if `signed`, and with zeros otherwise. -/
+def BitVec.extendLanes {simdW : AvxWidth} (n m : Width) (signed : Bool) {k : Nat} (x : BitVec k) :
+    BitVec simdW.bits :=
+  (Lanes.ofFn m.toLaneWidth simdW fun i =>
+    let lane := x.lane n.bits i
+    if signed then lane.signExtend _ else lane.zeroExtend _).toBitVec
 
 /-- Any bitwise function of three vectors, given by its truth table.
 
