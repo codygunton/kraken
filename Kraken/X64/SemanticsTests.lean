@@ -190,6 +190,14 @@ example [layout : Kraken.WellFormedLayout divqStepProg] (s : MachineData)
     · apply UInt64.eq_of_toBitVec_eq; apply BitVec.eq_of_toNat_eq; grind [BitVec.toNat_udiv]
     · apply UInt64.eq_of_toBitVec_eq; apply BitVec.eq_of_toNat_eq; grind [BitVec.toNat_umod]
 
+-- A TLS offset such as `x@DTPOFF` is the value its label resolves to.
+#guard match (letI : Labels := ⟨fun l => if l == "x@DTPOFF" then some 16 else none⟩
+    letI : AddressSize := ⟨.W64⟩
+    Operation.interp (w := .W64) (.lea (.low .rax .W64) ⸨mem| x@DTPOFF+1(%r12) ⸩) ⟨0, 3⟩
+      { regs := { r12 := 0x1000 } } (fun st => .done ⟨st, 3⟩) (fun a st => .done ⟨st, a⟩)) with
+  | .done st => st.data.regs.rax == 0x1011
+  | _ => false
+
 /-! `vmovdqa` faults on a memory operand not aligned to its width, and `vmovdqu` does not. -/
 
 private def runAvx {w} (op : AvxOperation w) : Effects :=

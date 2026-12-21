@@ -73,6 +73,8 @@ def corpus : List String := [
   "loop foo", "loope foo", "loopne foo", "loopl foo", "loopel foo", "loopnel foo",
   "loopw foo", "loopew foo", "loopnew foo",
   "call foo", "call %rax", "call f@PLT", "movq f@GOTPCREL(%rip), %rax",
+  "callq __tls_get_addr@PLT", "leaq x@DTPOFF(%r12), %rax", "movzbl x@DTPOFF+1(%rax), %eax",
+  "decq x@DTPOFF(%rax)", "movq x@TPOFF(%rax), %rcx",
   "jmp %rax",
   "jmp 8(%rax)", "call (%rsp)", "ret", "nop", "nop 5", "nopl (%rax)", "nopw 0(%rax,%rax,1)",
   "nop %eax", ".align 16", ".align 16, 0x90", ".nop", ".nop 4", ".nops 5", ".nops 0",
