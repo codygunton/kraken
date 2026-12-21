@@ -1176,7 +1176,7 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       let half := ((imm.interp! p).toBitVec.take 8).toNat % 2
-      s.setAvx dst (BitVec.ofLanes _ 128 fun i => if i == half then b else a.lane 128 i) p next))
+      s.setAvx dst (BitVec.ofLanes w .W128 fun ⟨i, _⟩ => if i == half then b else a.lane 128 i) p next))
   -- Bit 0 of the immediate picks which 128-bit half of the source is extracted.
   | .vextractf128 dst src imm | .vextracti128 dst src imm =>
     src.interp s p (fun a s =>
