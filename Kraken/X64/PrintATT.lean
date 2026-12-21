@@ -133,6 +133,13 @@ def operation {w} (aw : Width) (op : Operation w) : String :=
   | .xchg d x => two "xchg" (reg x) (rm aw d)
   | .xadd d x => two "xadd" (reg x) (rm aw d)
   | .cmpxchg d x => two "cmpxchg" (reg x) (rm aw d)
+  | .lock op a =>
+    let dst := addr aw a
+    match op with
+    | .inc => "lock " ++ one "inc" dst
+    | .dec => "lock " ++ one "dec" dst
+    | .xadd x => "lock " ++ two "xadd" (reg x) dst
+    | .cmpxchg x => "lock " ++ two "cmpxchg" (reg x) dst
   | .rorx d x imm => s!"rorx ${const imm}, {rm aw x}, {reg d}"
   | .shlx d x c => s!"shlx {reg c}, {rm aw x}, {reg d}"
   | .shrx d x c => s!"shrx {reg c}, {rm aw x}, {reg d}"

@@ -617,6 +617,9 @@ syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_av
 syntax &"vzeroupper" : x64_instr
 syntax withPosition(x64_xchg_op ppSpace lineEq x64_operand ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_xadd_op ppSpace lineEq x64_reg ", " lineEq x64_operand) : x64_instr
+/-- An atomic read-modify-write of memory (`lock inc*`, `lock dec*`, `lock xadd*`, `lock cmpxchg*`). -/
+syntax withPosition(&"lock" ppSpace lineEq x64_unary_op ppSpace lineEq x64_mem) : x64_instr
+syntax withPosition(&"lock" ppSpace lineEq x64_xadd_op ppSpace lineEq x64_reg ", " lineEq x64_mem) : x64_instr
 syntax withPosition(x64_rorx_op ppSpace lineEq x64_operand ", " lineEq x64_operand ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_bmi2_shift_op ppSpace lineEq x64_reg ", " lineEq x64_operand ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_shift_op ppSpace lineEq x64_operand) : x64_instr

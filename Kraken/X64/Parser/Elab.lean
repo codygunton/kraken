@@ -991,6 +991,25 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let src ← elabReg src
       let dst ← elabRegOrMemOperand dst
       mkAppWidth mk #[dst, src]
+  | `(x64_instr| lock $op:x64_unary_op $dst:x64_mem) =>
+    let (stem, width?) ← splitWidthSuffixed op
+    mkRegularInstr (width? := width?) do
+      let lockOp ← match stem with
+        | "inc" => mkAppWidth (mkConst ``LockOp.inc)
+        | "dec" => mkAppWidth (mkConst ``LockOp.dec)
+        | stem => throwError "invalid mnemonic 'lock {stem}'"
+      let dst ← elabMem dst
+      mkAppWidth (mkConst ``Operation.lock) #[lockOp, dst]
+  | `(x64_instr| lock $op:x64_xadd_op $src:x64_reg, $dst:x64_mem) =>
+    let (stem, width?) ← splitWidthSuffixed op
+    mkRegularInstr (width? := width?) do
+      let mk ← match stem with
+        | "xadd" => pure (mkConst ``LockOp.xadd)
+        | "cmpxchg" => pure (mkConst ``LockOp.cmpxchg)
+        | stem => throwError "invalid mnemonic 'lock {stem}'"
+      let lockOp ← mkAppWidth mk #[← elabReg src]
+      let dst ← elabMem dst
+      mkAppWidth (mkConst ``Operation.lock) #[lockOp, dst]
   | `(x64_instr| $op:x64_rorx_op $imm:x64_operand, $src:x64_operand, $dst:x64_reg) =>
     let width? ← evalSuffixWidth? op
     mkRegularInstr (width? := width?) do

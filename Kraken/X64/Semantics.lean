@@ -838,6 +838,48 @@ set_option maxHeartbeats 1000000
     else match dst with
       | .reg _ => next (s.setReg (.low .rax w) a)
       | .mem _ => s.set dst a p (fun s => next (s.setReg (.low .rax w) a)))
+  -- With `lock`, the load and the store of the destination are one atomic
+  -- read-modify-write; registers and flags are as without `lock`. A failed
+  -- `cmpxchg` writes nothing new: hardware writes the old value back.
+  | .lock op m =>
+    let addr := (m.interp s.regs p).zeroExtend _
+    match op with
+    | .inc =>
+      s.rmw addr w (fun a => some (a + 1)) (fun a s =>
+      let v := a + 1
+      let status := .from_result v {
+        cf := s.status.cf
+        af := (v.take 4).unsigned != (a.take 4).unsigned + 1,
+        of := v.signed != a.signed + 1 }
+      next { s with status })
+    | .dec =>
+      s.rmw addr w (fun a => some (a - 1)) (fun a s =>
+      let v := a - 1
+      let status := .from_result v {
+        cf := s.status.cf
+        af := (v.take 4).unsigned != (a.take 4).unsigned - 1,
+        of := v.signed != a.signed - 1 }
+      next { s with status })
+    | .xadd src =>
+      let b := s.regs.get src
+      s.rmw addr w (fun a => some (a + b)) (fun a s =>
+      let v := a + b
+      let status := .from_result v {
+        cf := v.unsigned != a.unsigned + b.unsigned
+        af := (v.take 4).unsigned != (a.take 4).unsigned + (b.take 4).unsigned,
+        of := v.signed != a.signed + b.signed }
+      next ({ s with status }.setReg src a))
+    | .cmpxchg src =>
+      let acc := s.regs.get (.low .rax w)
+      let b := s.regs.get src
+      s.rmw addr w (fun a => if a == acc then some b else none) (fun a s =>
+      let v := acc - a
+      let status := .from_result v {
+        cf := v.unsigned != acc.unsigned - a.unsigned
+        af := (v.take 4).unsigned != (acc.take 4).unsigned - (a.take 4).unsigned,
+        of := v.signed != acc.signed - a.signed }
+      let s := { s with status }
+      next (if a == acc then s else s.setReg (.low .rax w) a))
   | .xchg dst src =>
     match dst with
     | .reg r =>

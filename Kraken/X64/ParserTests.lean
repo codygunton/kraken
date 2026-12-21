@@ -1264,6 +1264,49 @@ info: ⸨prog|
 
 end sse_and_vex
 
+section lock_prefix
+
+#guard ⸨prog|
+    lock cmpxchgl %ecx, (%r13)
+    lock cmpxchgq %r15, sym(%rip)
+    lock cmpxchgb %r14b, sym(%rip)
+    lock xaddq %r9, (%r8,%rax,1)
+    lock xaddl %esi, sym(%rip)
+    lock incq (%r11)
+    lock decq (%r12)
+    lock incl 1(%rbx)
+    lock decl 1(%r12)
+    lock xadd %r9, (%r8)
+  ⸩ = [
+    .instr (.regular .W64 .W32 (.lock (.cmpxchg (.low .rcx .W32)) ⟨some (.reg .r13), none, .int64 0⟩)),
+    .instr (.regular .W64 .W64 (.lock (.cmpxchg (.low .r15 .W64))
+      ⟨some .rip, none, .sub (.label "sym") .after_current_instruction⟩)),
+    .instr (.regular .W64 .W8 (.lock (.cmpxchg (.low .r14 .W8))
+      ⟨some .rip, none, .sub (.label "sym") .after_current_instruction⟩)),
+    .instr (.regular .W64 .W64 (.lock (.xadd (.low .r9 .W64)) ⟨some (.reg .r8), some ⟨.rax, .W8⟩, .int64 0⟩)),
+    .instr (.regular .W64 .W32 (.lock (.xadd (.low .rsi .W32))
+      ⟨some .rip, none, .sub (.label "sym") .after_current_instruction⟩)),
+    .instr (.regular .W64 .W64 (.lock .inc ⟨some (.reg .r11), none, .int64 0⟩)),
+    .instr (.regular .W64 .W64 (.lock .dec ⟨some (.reg .r12), none, .int64 0⟩)),
+    .instr (.regular .W64 .W32 (.lock .inc ⟨some (.reg .rbx), none, .int64 1⟩)),
+    .instr (.regular .W64 .W32 (.lock .dec ⟨some (.reg .r12), none, .int64 1⟩)),
+    .instr (.regular .W64 .W64 (.lock (.xadd (.low .r9 .W64)) ⟨some (.reg .r8), none, .int64 0⟩))
+  ]
+
+run_meta do
+  let p : Program := ⸨prog|
+    lock cmpxchgl %ecx, (%r13)
+    lock cmpxchgb %r14b, sym(%rip)
+    lock xaddq %r9, (%r8,%rax,1)
+    lock incq (%r11)
+    lock decl 1(%r12)
+  ⸩
+  assert! ← agreesWithCombinatorParser p
+  let printed := (← PrettyPrinter.ppExpr (toExpr p)).pretty
+  assert! printed == "⸨prog|\n  lock cmpxchgl %ecx, (%r13)\n  lock cmpxchgb %r14b, sym(%rip)\n  lock xaddq %r9, (%r8, %rax)\n  lock incq (%r11)\n  lock decl 1(%r12)⸩"
+
+end lock_prefix
+
 section prefetch_instructions
 
 #guard ⸨prog|
