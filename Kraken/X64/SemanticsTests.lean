@@ -268,6 +268,15 @@ private def at0x1008 {w} : AvxRegOrMem w := .mem { base := none, idx := none, di
   | .require_read_access .. => true
   | _ => false
 
+/-! `vmovapd` faults on a memory operand not aligned to its width, and `vmovupd` does not. -/
+
+#guard match runAvx (w := .W256) (.vmovapd (.avx (.ymm .mm0)) at0x1010) with
+  | .gp_unaligned addr bytes => addr == 0x1010 && bytes == 32
+  | _ => false
+#guard match runAvx (w := .W256) (.vmovupd (.avx (.ymm .mm0)) at0x1010) with
+  | .require_read_access .. => true
+  | _ => false
+
 section nop_and_align
 
 private def nopAlignProg : Program := ⸨prog|

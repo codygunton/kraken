@@ -1179,6 +1179,21 @@ vpunpckhdq (%rax), %xmm7, %xmm8
 vpunpckhqdq %ymm9, %ymm10, %ymm11
 vperm2i128 $0x20, %ymm1, %ymm2, %ymm3
 vperm2i128 $0x31, (%rax), %ymm4, %ymm5
+vxorps %xmm0, %xmm0, %xmm0
+vxorpd (%rax), %ymm1, %ymm2
+vandpd sym(%rip), %xmm0, %xmm0
+vandps %ymm3, %ymm4, %ymm5
+vmovapd %xmm0, 16(%rsp)
+vmovapd (%rax), %ymm1
+vmovupd %xmm0, (%rax,%rdx,1)
+vmovupd 1(%rsp), %ymm2
+vmovsd %xmm0, 1(%rsp)
+vmovss sym(%rip), %xmm0
+vmovsd (%rax), %xmm1
+vmovss %xmm2, 4(%rsp)
+vmovsd %xmm1, %xmm2, %xmm3
+vmovss %xmm4, %xmm5, %xmm6
+vmovlps %xmm0, 1(%r14,%r15)
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -1444,6 +1459,52 @@ info: ⸨prog|
 ⸩
 
 end unpack
+
+section fp_moves
+
+#guard ⸨instr| vxorps %xmm0, %xmm0, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vxorp .W32 (.avx (.xmm .mm0)) (.avx (.xmm .mm0)) (.avx (.xmm .mm0)))
+#guard ⸨instr| vandpd (%rax), %ymm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vandp .W64 (.avx (.ymm .mm2)) (.avx (.ymm .mm1))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }))
+#guard ⸨instr| vmovss 4(%rsp), %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vmovsLoad .W32 (.xmm .mm0) { base := some (.reg .rsp), idx := none, disp := .int64 4 })
+#guard ⸨instr| vmovsd %xmm0, 1(%rsp) ⸩ =
+  Instr.avx .W64 .W128 (.vmovsStore .W64 { base := some (.reg .rsp), idx := none, disp := .int64 1 } (.xmm .mm0))
+#guard ⸨instr| vmovsd %xmm1, %xmm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W128 (.vmovsMerge .W64 (.xmm .mm3) (.xmm .mm2) (.xmm .mm1))
+#guard ⸨instr| vmovlps %xmm0, 1(%r14,%r15) ⸩ =
+  Instr.avx .W64 .W128 (.vmovlpsStore { base := some (.reg .r14), idx := some ⟨.r15, .W8⟩, disp := .int64 1 }
+    (.xmm .mm0))
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vmovss (%rax), %ymm0 ⸩
+
+/--
+info: ⸨prog|
+  vxorps %xmm0, %xmm0, %xmm0
+  vandpd sym(%rip), %xmm0, %xmm0
+  vmovapd %xmm0, 16(%rsp)
+  vmovupd %xmm0, (%rax, %rdx)
+  vmovsd %xmm0, 1(%rsp)
+  vmovss sym(%rip), %xmm0
+  vmovss %xmm4, %xmm5, %xmm6
+  vmovlps %xmm0, 1(%r14, %r15)⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vxorps %xmm0, %xmm0, %xmm0
+  vandpd sym(%rip), %xmm0, %xmm0
+  vmovapd %xmm0, 16(%rsp)
+  vmovupd %xmm0, (%rax,%rdx,1)
+  vmovsd %xmm0, 1(%rsp)
+  vmovss sym(%rip), %xmm0
+  vmovss %xmm4, %xmm5, %xmm6
+  vmovlps %xmm0, 1(%r14,%r15)
+⸩
+
+end fp_moves
 
 section nop_and_align
 
