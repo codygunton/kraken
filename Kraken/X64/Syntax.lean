@@ -339,6 +339,16 @@ inductive AvxOperation (w : AvxWidth)
   | vpmaskmovLoad (n : Width) (_ : AvxReg w) (mask : AvxReg w) (src : AddrExpr)
   | vpmaskmovStore (n : Width) (_ : AddrExpr) (mask : AvxReg w) (src : AvxReg w)
   | vmovntdq (_ : AvxDst w) (src : AvxRegOrMem w)
+  -- AVX floating-point moves and bitwise operations; `n` is the width of the scalars (`ss`/`ps`
+  -- for 32 bits, `sd`/`pd` for 64)
+  | vmovupd (_ : AvxDst w) (src : AvxRegOrMem w)
+  | vmovapd (_ : AvxDst w) (src : AvxRegOrMem w)
+  | vmovsLoad (n : Width) (_ : AvxReg w) (src : AddrExpr)
+  | vmovsStore (n : Width) (_ : AddrExpr) (src : AvxReg w)
+  | vmovsMerge (n : Width) (_ : AvxReg w) (src1 src2 : AvxReg w)
+  | vmovlpsStore (_ : AddrExpr) (src : AvxReg w)
+  | vandp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vxorp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr

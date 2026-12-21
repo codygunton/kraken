@@ -1145,6 +1145,28 @@ match i with
   | .vmovntdq dst src =>
     src.interp s p (checkAlign := true)
       (fun val s => s.setAvx dst val p (checkAlign := true) next)
+  | .vmovupd dst src => src.interp s p (fun val s => s.setAvx dst val p next)
+  | .vmovapd dst src =>
+    src.interp s p (checkAlign := true)
+      (fun val s => s.setAvx dst val p (checkAlign := true) next)
+  | .vmovsLoad n dst src =>
+    s.load ((src.interp s.regs p).zeroExtend _) n
+      (fun v s => next (s.setAvxReg dst (v.zeroExtend _)))
+  | .vmovsStore n dst src =>
+    s.store (w := n) ((dst.interp s.regs p).zeroExtend _) ((s.zmms.get src).take n.bits) next
+  -- The low scalar from the second source, the rest from the first.
+  | .vmovsMerge n dst src1 src2 =>
+    next (s.setAvxReg dst ((s.zmms.get src1).replaceLow ((s.zmms.get src2).take n.bits)))
+  | .vmovlpsStore dst src =>
+    s.store (w := .W64) ((dst.interp s.regs p).zeroExtend _) ((s.zmms.get src).take 64) next
+  | .vandp _ dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (a &&& b) p next))
+  | .vxorp _ dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (a ^^^ b) p next))
 
 @[kstep]
 def Instr.interp [Labels]

@@ -239,6 +239,9 @@ declare_affixes ext_s extends ext_z
 declare_affixes avx_ps
   | /-- Packed single-precision floating-point (32-bit lanes). -/         "ps"
 
+declare_affixes avx_fp extends avx_ps
+  | /-- Packed double-precision floating-point (64-bit lanes). -/         "pd"
+
 declare_affixes avx_dqa
   | /-- Default aligned packed integer move. -/                           ""
   | /-- 32-bit doubleword elements. -/                                    "32"
@@ -366,11 +369,11 @@ declare_syntax_cat x64_avx_op (behavior := both)
 /-- Move unaligned packed values. -/
 syntax_affixed (suffixes := avx_ps) "movu" : x64_avx_op
 /-- AVX move unaligned packed values. -/
-syntax_affixed (suffixes := avx_ps) "vmovu" : x64_avx_op
+syntax_affixed (suffixes := avx_fp) "vmovu" : x64_avx_op
 /-- Move aligned packed values. -/
 syntax_affixed (suffixes := avx_ps) "mova" : x64_avx_op
 /-- AVX move aligned packed values. -/
-syntax_affixed (suffixes := avx_ps) "vmova" : x64_avx_op
+syntax_affixed (suffixes := avx_fp) "vmova" : x64_avx_op
 /-- AVX move aligned packed integer values. -/
 syntax_affixed (suffixes := avx_dqa) "vmovdqa" : x64_avx_op
 /-- AVX move unaligned packed integer values. -/
@@ -436,6 +439,10 @@ syntax_affixed (suffixes := avx_unpack) "vpunpckh" : x64_avx3_lane_op
 syntax_affixed (suffixes := avx_wdq) "vpsllv" : x64_avx3_lane_op
 /-- Shift packed data right logical, each lane by the same lane of the counts. -/
 syntax_affixed (suffixes := avx_wdq) "vpsrlv" : x64_avx3_lane_op
+/-- Bitwise AND of packed floating-point values. -/
+syntax_affixed (suffixes := avx_fp) "vand" : x64_avx3_lane_op
+/-- Bitwise XOR of packed floating-point values. -/
+syntax_affixed (suffixes := avx_fp) "vxor" : x64_avx3_lane_op
 
 /-- Lane-suffixed AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_lane_imm_op (behavior := both)
@@ -497,6 +504,13 @@ syntax &"movq" : x64_mov_gp_op
 declare_syntax_cat x64_avx_maskmov_op (behavior := both)
 /-- Move the packed integers whose mask lane has its top bit set. -/
 syntax_affixed (suffixes := avx_dq) "vpmaskmov" : x64_avx_maskmov_op
+
+/-- VEX scalar floating-point move mnemonics (`vmovss`, `vmovsd`). -/
+declare_syntax_cat x64_vmov_scalar_op (behavior := both)
+/-- Move a scalar single-precision value. -/
+syntax &"vmovss" : x64_vmov_scalar_op
+/-- Move a scalar double-precision value. -/
+syntax &"vmovsd" : x64_vmov_scalar_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -648,6 +662,11 @@ syntax (priority := low) withPosition(x64_mov_gp_op ppSpace lineEq x64_avx_reg "
 syntax (priority := low) withPosition(x64_mov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_avx_maskmov_op ppSpace lineEq x64_mem ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_avx_maskmov_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
+syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_mem ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
+syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
+/-- Store the low two single-precision values (the load form is not supported). -/
+syntax withPosition(&"vmovlps" ppSpace lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr
