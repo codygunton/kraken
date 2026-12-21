@@ -26,10 +26,11 @@ namespace Kraken.Parser
 public meta section
 
 open Lean.Parser in
-/-- Assembly identifier (`[a-zA-Z_.][a-zA-Z0-9_.]*`), defined via Lean's character combinators. -/
+/-- Assembly identifier (`[a-zA-Z_.][a-zA-Z0-9_.@]*`, as in `f@GOTPCREL`), defined via Lean's character
+    combinators. -/
 def asmIdentToken : Parser := {
   fn := rawFn (satisfyFn (fun c => c.isAlpha || c == '_' || c == '.') "identifier" >>
-               takeWhileFn (fun c => c.isAlphanum || c == '_' || c == '.'))
+               takeWhileFn (fun c => c.isAlphanum || c == '_' || c == '.' || c == '@'))
               (trailingWs := true)
 }
 
@@ -59,10 +60,11 @@ def getAsmNat (n : TSyntax `num) : Nat :=
     else n.getNat
   | _ => n.getNat
 
-/-- Whether `s` is a valid assembly identifier token (`[a-zA-Z_.][a-zA-Z0-9_.]*`). -/
+/-- Whether `s` is a valid assembly identifier token (`[a-zA-Z_.][a-zA-Z0-9_.@]*`). -/
 def isAsmIdent (s : String) : Bool :=
   match s.toList with
-  | c :: cs => (c.isAlpha || c == '_' || c == '.') && cs.all (fun c => c.isAlphanum || c == '_' || c == '.')
+  | c :: cs =>
+    (c.isAlpha || c == '_' || c == '.') && cs.all (fun c => c.isAlphanum || c == '_' || c == '.' || c == '@')
   | [] => false
 
 end
