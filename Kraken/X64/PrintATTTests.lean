@@ -165,6 +165,13 @@ def corpus : List String := [
   "vpbroadcastb %xmm0, %xmm1", "vpbroadcastw sym(%rip), %ymm2", "vpbroadcastd 4(%rsp), %zmm3",
   "vpbroadcastq -8(%rsi,%r11), %ymm4", "vbroadcastsd %xmm4, %ymm7", "vbroadcastsd 8(%rax,%rcx), %ymm1",
   "vbroadcasti128 -16(%r9), %ymm10", "vmovddup %xmm3, %xmm6", "vmovddup 8(%rdi), %xmm0",
+  "vperm2f128 $0x20, %ymm1, %ymm2, %ymm3", "vperm2f128 $0x31, (%rax), %ymm4, %ymm5",
+  "vpermq $0x4e, %ymm1, %ymm2", "vpermq $0xd8, -32(%r10,%r14), %ymm3",
+  "vpermpd $0x1b, %ymm4, %ymm5", "vpermpd $0x4e, (%rax), %ymm6",
+  "vinserti128 $1, %xmm1, %ymm2, %ymm3", "vinserti128 $0, 16(%rsp), %ymm4, %ymm5",
+  "vinsertf128 $0, %xmm1, %ymm2, %ymm3", "vinsertf128 $1, 16(%rsp), %ymm2, %ymm3",
+  "vextracti128 $1, %ymm2, %xmm3", "vextracti128 $0, %ymm2, 16(%rsp)",
+  "vextractf128 $1, %ymm2, %xmm3", "vextractf128 $0, %ymm2, 16(%rsp)",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",
   ".long sym", "a:\nb:\n  .long b-a", ".long -1",

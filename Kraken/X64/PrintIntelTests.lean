@@ -98,7 +98,14 @@ run_meta do
     ("vpbroadcastq 8(%rax), %ymm1", "vpbroadcastq ymm1, QWORD PTR [rax+8]"),
     ("vbroadcastsd (%rax), %ymm1", "vbroadcastsd ymm1, QWORD PTR [rax+0]"),
     ("vbroadcasti128 (%rax), %ymm1", "vbroadcasti128 ymm1, XMMWORD PTR [rax+0]"),
-    ("vmovddup (%rax), %xmm1", "vmovddup xmm1, QWORD PTR [rax+0]")
+    ("vmovddup (%rax), %xmm1", "vmovddup xmm1, QWORD PTR [rax+0]"),
+    ("vinserti128 $L, %xmm1, %ymm2, %ymm3", "vinserti128 ymm3, ymm2, xmm1, OFFSET L"),
+    ("vinsertf128 $L, %xmm1, %ymm2, %ymm3", "vinsertf128 ymm3, ymm2, xmm1, OFFSET L"),
+    ("vextracti128 $L, %ymm2, %xmm3", "vextracti128 xmm3, ymm2, OFFSET L"),
+    ("vextractf128 $L, %ymm2, %xmm3", "vextractf128 xmm3, ymm2, OFFSET L"),
+    ("vperm2f128 $L, %ymm1, %ymm2, %ymm3", "vperm2f128 ymm3, ymm2, ymm1, OFFSET L"),
+    ("vpermq $L, %ymm1, %ymm2", "vpermq ymm2, ymm1, OFFSET L"),
+    ("vpermpd $L, %ymm1, %ymm2", "vpermpd ymm2, ymm1, OFFSET L")
   ]
   for (att, expected) in cases do
     let got ← toIntel att

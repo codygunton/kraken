@@ -300,3 +300,9 @@ def BitVec.clmulQwords {w : AvxWidth} (a b : BitVec w.bits) (imm : BitVec 8) : B
     if imm.getLsbD 4 then hi else lo
   BitVec.ofLanes w .W128 fun block =>
     BitVec.clmul (pickA (a.lane 128 block)) (pickB (b.lane 128 block))
+
+/-- Qwords of `a` picked by `imm`, within each 32-byte block: qword `i` takes bits `2i` and `2i + 1`.
+
+As the imm8 forms of VPERMQ and VPERMPD, in the Intel SDM, Vol. 2C, Chapter 5. -/
+def BitVec.permuteQwords {w : Nat} (a : BitVec w) (imm : BitVec 8) : BitVec w :=
+  BitVec.ofLanes w 64 fun i => a.lane 64 (4 * (i / 4) + (imm.toNat >>> (2 * (i % 4))) % 4)

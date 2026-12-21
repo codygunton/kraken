@@ -64,7 +64,8 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vmovntdq d m | .vmovupd d m | .vmovapd d m
   | .vptest d m | .vpbroadcast _ d m | .vbroadcastsd d m | .vbroadcasti128 d m | .vmovddup d m =>
     d.usedLabels ++ m.usedLabels
-  | .pshufd d m i | .palignr d m i | .pblendw d m i | .pclmulqdq d m i | .vpror _ d m i =>
+  | .pshufd d m i | .palignr d m i | .pblendw d m i | .pclmulqdq d m i | .vpror _ d m i
+  | .vextractf128 d m i | .vextracti128 d m i | .vpermq d m i | .vpermpd d m i =>
     d.usedLabels ++ m.usedLabels ++ i.usedLabels
   | .vpadd _ d m₁ m₂ | .vpermd d m₁ m₂ | .vpshufb d m₁ m₂ | .vpermi2 _ d m₁ m₂
   | .vpand d m₁ m₂ | .vpandn d m₁ m₂ | .vpor d m₁ m₂ | .vpxor d m₁ m₂
@@ -74,7 +75,7 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vpackss _ d m₁ m₂ | .vpackus _ d m₁ m₂ =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels
   | .vpternlogd d m₁ m₂ i | .vshufps d m₁ m₂ i | .vinserti64x4 d m₁ m₂ i | .vperm2i128 d m₁ m₂ i
-  | .vpclmulqdq d m₁ m₂ i =>
+  | .vpclmulqdq d m₁ m₂ i | .vinsertf128 d m₁ m₂ i | .vinserti128 d m₁ m₂ i | .vperm2f128 d m₁ m₂ i =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels ++ i.usedLabels
   | .psll _ d c | .psrl _ d c => d.usedLabels ++ c.usedLabels
   | .vpsll _ d m c | .vpsrl _ d m c => d.usedLabels ++ m.usedLabels ++ c.usedLabels

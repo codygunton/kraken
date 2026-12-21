@@ -432,6 +432,14 @@ syntax &"palignr" : x64_avx_imm_op
 syntax &"pblendw" : x64_avx_imm_op
 /-- Carry-less multiplication of one quadword of each operand (PCLMULQDQ). -/
 syntax &"pclmulqdq" : x64_avx_imm_op
+/-- Extract 128 bits of packed floating-point values from one half of a 256-bit source. -/
+syntax &"vextractf128" : x64_avx_imm_op
+/-- Extract 128 bits of packed integer values from one half of a 256-bit source. -/
+syntax &"vextracti128" : x64_avx_imm_op
+/-- Permute quadwords within each 256-bit block. -/
+syntax &"vpermq" : x64_avx_imm_op
+/-- Permute double-precision values within each 256-bit block. -/
+syntax &"vpermpd" : x64_avx_imm_op
 
 /-- Lane-suffixed SSE 2-operand vector instruction mnemonics (`src, dst`). -/
 declare_syntax_cat x64_avx_lane_op (behavior := both)
@@ -569,6 +577,12 @@ syntax &"vbroadcastsd" : x64_avx_broadcast_op
 syntax &"vbroadcasti128" : x64_avx_broadcast_op
 /-- Duplicate the low double-precision value of the source into an XMM register. -/
 syntax &"vmovddup" : x64_avx_broadcast_op
+/-- Permute the 128-bit halves of two 256-bit sources of floating-point values. -/
+syntax &"vperm2f128" : x64_avx3_imm_op
+/-- Insert 128 bits of packed floating-point values into one half of the first source. -/
+syntax &"vinsertf128" : x64_avx3_imm_op
+/-- Insert 128 bits of packed integer values into one half of the first source. -/
+syntax &"vinserti128" : x64_avx3_imm_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)

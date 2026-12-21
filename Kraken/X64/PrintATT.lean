@@ -212,6 +212,10 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vshufps d a b i => s!"vshufps ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpermi2 n d a b => s!"vpermi2{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vinserti64x4 d a b i => s!"vinserti64x4 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vinsertf128 d a b i => s!"vinsertf128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vinserti128 d a b i => s!"vinserti128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vextractf128 d x i => s!"vextractf128 ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .vextracti128 d x i => s!"vextracti128 ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpsll n d x c => s!"vpsll{laneSuffix n} {avxCount aw c}, {avxRm aw x}, {avxRm aw d}"
   | .vpsrl n d x c => s!"vpsrl{laneSuffix n} {avxCount aw c}, {avxRm aw x}, {avxRm aw d}"
   | .vpsllv n d x c => s!"vpsllv{laneSuffix n} {avxRm aw c}, {avxRm aw x}, {avxRm aw d}"
@@ -254,6 +258,9 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vbroadcastsd d x => s!"vbroadcastsd {avxRm aw x}, {avxRm aw d}"
   | .vbroadcasti128 d x => s!"vbroadcasti128 {avxRm aw x}, {avxRm aw d}"
   | .vmovddup d x => two "vmovddup" d x
+  | .vperm2f128 d a b i => s!"vperm2f128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpermq d x i => s!"vpermq ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .vpermpd d x i => s!"vpermpd ${const i}, {avxRm aw x}, {avxRm aw d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

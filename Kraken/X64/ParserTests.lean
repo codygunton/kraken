@@ -1340,6 +1340,20 @@ vpinsrw $2, (%rax), %xmm1, %xmm2
 vpinsrd $1, %ebx, %xmm0, %xmm0
 vpinsrq $1, %r10, %xmm9, %xmm10
 vpinsrq $1, -8(%rbx,%rax), %xmm3, %xmm3
+vperm2f128 $0x20, %ymm1, %ymm2, %ymm3
+vperm2f128 $0x31, (%rax), %ymm4, %ymm5
+vpermq $0x4e, %ymm1, %ymm2
+vpermq $0xd8, -32(%r10,%r14), %ymm3
+vpermpd $0x1b, %ymm4, %ymm5
+vpermpd $0x4e, (%rax), %ymm6
+vinserti128 $1, %xmm1, %ymm2, %ymm3
+vinserti128 $1, 16(%rsp), %ymm4, %ymm5
+vinsertf128 $0, %xmm1, %ymm2, %ymm3
+vinsertf128 $1, -16(%rax), %ymm4, %ymm5
+vextracti128 $1, %ymm1, %xmm2
+vextracti128 $1, %ymm3, 16(%rsp)
+vextractf128 $0, %ymm1, %xmm2
+vextractf128 $1, %ymm3, (%rax)
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -2006,6 +2020,72 @@ info: ⸨prog|
 ⸩
 
 end broadcast
+
+section lane_permute
+
+#guard ⸨instr| vperm2f128 $0x20, (%rax), %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vperm2f128 (.avx (.ymm .mm3)) (.avx (.ymm .mm2))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }) (.int64 0x20))
+#guard ⸨instr| vpermq $0x4e, %ymm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vpermq (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 0x4e))
+#guard ⸨instr| vpermpd $0x1b, 32(%rsp), %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vpermpd (.avx (.ymm .mm2))
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 32 }) (.int64 0x1b))
+#guard ⸨instr| vpermq $0x4e, %zmm1, %zmm2 ⸩ =
+  Instr.avx .W64 .W512 (.vpermq (.avx (.zmm .mm2)) (.avx (.zmm .mm1)) (.int64 0x4e))
+
+/-- error: type error: w256 != w128 -/
+#guard_msgs in
+#check ⸨prog| vperm2f128 $0x20, %xmm1, %xmm2, %xmm3 ⸩
+
+/--
+info: ⸨prog|
+  vperm2f128 $49, (%rax), %ymm4, %ymm5
+  vpermq $78, %ymm1, %ymm2
+  vpermpd $27, -32(%r10, %r14), %ymm3⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vperm2f128 $0x31, (%rax), %ymm4, %ymm5
+  vpermq $0x4e, %ymm1, %ymm2
+  vpermpd $0x1b, -32(%r10,%r14), %ymm3
+⸩
+
+end lane_permute
+
+section lane_insert_extract
+
+#guard ⸨instr| vinserti128 $1, %xmm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vinserti128 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.xmm .mm1)) (.int64 1))
+#guard ⸨instr| vinserti128 $0, 16(%rsp), %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vinserti128 (.avx (.ymm .mm3)) (.avx (.ymm .mm2))
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 16 }) (.int64 0))
+#guard ⸨instr| vinsertf128 $1, %xmm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vinsertf128 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.xmm .mm1)) (.int64 1))
+#guard ⸨instr| vextracti128 $1, %ymm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W256 (.vextracti128 (.avx (.xmm .mm3)) (.avx (.ymm .mm2)) (.int64 1))
+#guard ⸨instr| vextracti128 $1, %ymm2, 16(%rsp) ⸩ =
+  Instr.avx .W64 .W256 (.vextracti128
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 16 }) (.avx (.ymm .mm2)) (.int64 1))
+#guard ⸨instr| vextractf128 $0, %ymm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W256 (.vextractf128 (.avx (.xmm .mm3)) (.avx (.ymm .mm2)) (.int64 0))
+
+/--
+info: ⸨prog|
+  vinserti128 $1, 16(%rsp), %ymm2, %ymm3
+  vinsertf128 $1, %xmm1, %ymm2, %ymm3
+  vextracti128 $1, %ymm2, 16(%rsp)
+  vextractf128 $1, %ymm2, %xmm3⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vinserti128 $1, 16(%rsp), %ymm2, %ymm3
+  vinsertf128 $1, %xmm1, %ymm2, %ymm3
+  vextracti128 $1, %ymm2, 16(%rsp)
+  vextractf128 $1, %ymm2, %xmm3
+⸩
+
+end lane_insert_extract
 
 section nop_and_align
 
