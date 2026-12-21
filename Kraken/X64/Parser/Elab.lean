@@ -624,6 +624,7 @@ def elabAvxOp (stx : TSyntax `x64_avx_op) : X64ElabM Expr := withRef stx do
   match stx with
   | `(x64_avx_op| movdqu)      => pure (mkConst ``AvxOperation.movdqu)
   | `(x64_avx_op| movdqa)      => pure (mkConst ``AvxOperation.movdqa)
+  | `(x64_avx_op| vmovntdq)    => pure (mkConst ``AvxOperation.vmovntdq)
   | `(x64_avx_op| pshufb)      => pure (mkConst ``AvxOperation.pshufb)
   | `(x64_avx_op| pand)        => pure (mkConst ``AvxOperation.pand)
   | `(x64_avx_op| pandn)       => pure (mkConst ``AvxOperation.pandn)
@@ -946,6 +947,20 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
   | `(x64_instr| $op:x64_avx3_imm_op $imm:x64_imm, $src2:x64_avx_operand, $src1:x64_avx_operand, $dst:x64_avx_operand) =>
     mkAvxInstr do
       mkAvx3ImmOp (← elabAvx3ImmOp op) imm src2 src1 dst
+  | `(x64_instr| $op:x64_avx_maskmov_op $src:x64_mem, $mask:x64_avx_reg, $dst:x64_avx_reg) =>
+    let (_, n) ← splitLaneSuffixed op
+    mkAvxInstr do
+      let src ← elabMem src
+      let mask ← elabAvxReg mask
+      let dst ← elabAvxReg dst
+      mkAppWidth (mkConst ``AvxOperation.vpmaskmovLoad) #[toExpr n, dst, mask, src]
+  | `(x64_instr| $op:x64_avx_maskmov_op $src:x64_avx_reg, $mask:x64_avx_reg, $dst:x64_mem) =>
+    let (_, n) ← splitLaneSuffixed op
+    mkAvxInstr do
+      let src ← elabAvxReg src
+      let mask ← elabAvxReg mask
+      let dst ← elabMem dst
+      mkAppWidth (mkConst ``AvxOperation.vpmaskmovStore) #[toExpr n, dst, mask, src]
   | `(x64_instr| $op:x64_vmov_gp_op $src:x64_avx_reg, $dst:x64_avx_reg) =>
     let n ← evalVmovGpWidth op
     if n != .W64 then throwErrorAt op "vmovd takes no two xmm operands"

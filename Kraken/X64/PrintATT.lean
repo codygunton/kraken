@@ -160,6 +160,7 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .addps d x => two "addps" d x
   | .movdqu d x => two "movdqu" d x
   | .movdqa d x => two "movdqa" d x
+  | .vmovntdq d x => two "vmovntdq" d x
   | .padd n d x => two s!"padd{laneSuffix n}" d x
   | .pshufb d x => two "pshufb" d x
   | .pand d x => two "pand" d x
@@ -199,6 +200,8 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpunpckl n d a b => s!"vpunpckl{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpunpckh n d a b => s!"vpunpckh{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vperm2i128 d a b i => s!"vperm2i128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmaskmovLoad n d m x => s!"vpmaskmov{laneSuffix n} {addr aw x}, {avxReg m}, {avxReg d}"
+  | .vpmaskmovStore n d m x => s!"vpmaskmov{laneSuffix n} {avxReg x}, {avxReg m}, {addr aw d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op
