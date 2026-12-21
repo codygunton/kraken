@@ -227,6 +227,9 @@ def laneSuffix : Width → String | .W8 => "b" | .W16 => "w" | .W32 => "d" | .W6
 /-- The mnemonic suffix of an unpack of `n`-bit lanes: the lane width, then that of a pair of lanes. -/
 def unpackSuffix : Width → String | .W8 => "bw" | .W16 => "wd" | .W32 => "dq" | .W64 => "qdq"
 
+/-- The mnemonic suffix of packed floating-point `n`-bit lanes. The parser accepts only `ps` and `pd`. -/
+def floatSuffix : Width → String | .W8 => "pb" | .W16 => "ph" | .W32 => "ps" | .W64 => "pd"
+
 def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : String := match op with
   | .movups dst src => s!"movups {dst.toStr addr_w}, {src.toStr addr_w}"
   | .vmovups dst src => s!"vmovups {dst.toStr addr_w}, {src.toStr addr_w}"
@@ -265,7 +268,8 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpror n dst src imm => s!"vpror{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .vpternlogd dst b c imm => s!"vpternlogd {dst.toStr addr_w}, {b.toStr addr_w}, {c.toStr addr_w}, {imm.toImmStr}"
   | .vpshufb dst a b => s!"vpshufb {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
-  | .vshufps dst a b imm => s!"vshufps {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vshufp n dst a b imm =>
+    s!"vshuf{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
   | .vpermi2 n dst a b =>
     s!"vpermi2{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vinserti64x4 dst a b imm =>
@@ -284,6 +288,19 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpunpckh{unpackSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vperm2i128 dst a b imm =>
     s!"vperm2i128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vpshufd dst src imm => s!"vpshufd {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .vpalignr dst a b imm =>
+    s!"vpalignr {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vpsrldq dst src imm => s!"vpsrldq {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .vpblend n dst a b imm =>
+    s!"vpblend{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vblendp n dst a b imm =>
+    s!"vblend{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vunpcklp n dst a b =>
+    s!"vunpckl{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vunpckhp n dst a b =>
+    s!"vunpckh{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vmovlhps dst a b => s!"vmovlhps {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

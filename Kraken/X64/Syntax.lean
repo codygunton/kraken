@@ -265,7 +265,8 @@ inductive Operation (w : Width)
 
 -- The non-v* variants take SSE registers only.
 -- Unless noted otherwise, a leading `n : Width` is the width of the packed lanes, which the mnemonic
--- spells as a `b`, `w`, `d` or `q` suffix (`bw`, `wd`, `dq` or `qdq` for the unpack operations).
+-- spells as a `b`, `w`, `d` or `q` suffix (`bw`, `wd`, `dq` or `qdq` for the unpack operations, and
+-- `ps` or `pd` for the floating-point operations).
 -- TODO: AVX512 extensions (write-masking, ...)
 inductive AvxOperation (w : AvxWidth)
   | movups (_ : AvxDst w) (src : AvxRegOrMem w)
@@ -309,7 +310,7 @@ inductive AvxOperation (w : AvxWidth)
   | vpror (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   | vpternlogd (_ : AvxDst w) (src2 src3 : AvxRegOrMem w) (imm : ConstExpr)
   | vpshufb (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
-  | vshufps (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vshufp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
   | vpermi2 (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vinserti64x4 (_ : AvxDst w) (src1 : AvxRegOrMem w) (src2 : AvxRegOrMem .W256) (imm : ConstExpr)
   | vpsll (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w) (count : AvxShiftCount)
@@ -323,6 +324,15 @@ inductive AvxOperation (w : AvxWidth)
   | vpunpckl (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpunpckh (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vperm2i128 (_ : AvxDst .W256) (src1 src2 : AvxRegOrMem .W256) (imm : ConstExpr)
+  -- AVX and AVX2 shuffle, blend, and byte shift operations
+  | vpshufd (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vpalignr (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vpsrldq (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | vpblend (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vblendp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vunpcklp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vunpckhp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vmovlhps (_ : AvxDst .W128) (src1 src2 : AvxRegOrMem .W128)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
