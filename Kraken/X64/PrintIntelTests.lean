@@ -90,7 +90,15 @@ run_meta do
     ("vpextrq $L, %xmm4, 8(%rsp)", "vpextrq QWORD PTR [rsp+8], xmm4, OFFSET L"),
     ("vextractps $2, %xmm0, %r10d", "vextractps r10d, xmm0, 2"),
     ("vpinsrd $1, %ebx, %xmm0, %xmm2", "vpinsrd xmm2, xmm0, ebx, 1"),
-    ("vpinsrb $9, 8(%rax), %xmm1, %xmm2", "vpinsrb xmm2, xmm1, BYTE PTR [rax+8], 9")
+    ("vpinsrb $9, 8(%rax), %xmm1, %xmm2", "vpinsrb xmm2, xmm1, BYTE PTR [rax+8], 9"),
+    ("vpbroadcastb %xmm0, %ymm1", "vpbroadcastb ymm1, xmm0"),
+    ("vpbroadcastb (%rax), %xmm1", "vpbroadcastb xmm1, BYTE PTR [rax+0]"),
+    ("vpbroadcastw (%rax), %ymm1", "vpbroadcastw ymm1, WORD PTR [rax+0]"),
+    ("vpbroadcastd (%rax), %ymm1", "vpbroadcastd ymm1, DWORD PTR [rax+0]"),
+    ("vpbroadcastq 8(%rax), %ymm1", "vpbroadcastq ymm1, QWORD PTR [rax+8]"),
+    ("vbroadcastsd (%rax), %ymm1", "vbroadcastsd ymm1, QWORD PTR [rax+0]"),
+    ("vbroadcasti128 (%rax), %ymm1", "vbroadcasti128 ymm1, XMMWORD PTR [rax+0]"),
+    ("vmovddup (%rax), %xmm1", "vmovddup xmm1, QWORD PTR [rax+0]")
   ]
   for (att, expected) in cases do
     let got ← toIntel att

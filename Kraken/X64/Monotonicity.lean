@@ -47,6 +47,14 @@ theorem AvxRegOrMem.interpLow_mono {w} [AddressSize] (o : AvxRegOrMem w)
   | avx => rfl
   | mem a => simp only [AvxRegOrMem.interpLow, AddrExpr.interp_mono hL a hb]
 
+theorem AvxRegOrMem.interpLow_mono {w} [AddressSize] (n : Width) (o : AvxRegOrMem w)
+    (hb : ∀ l ∈ o.usedLabels, (L₁.label? l).isSome) (s : MachineData) (p : Std.Rco Int64)
+    (ret : n.type → MachineData → Effects) :
+    @AvxRegOrMem.interpLow w L₁ _ n o s p ret = @AvxRegOrMem.interpLow w L₂ _ n o s p ret := by
+  cases o with
+  | avx => rfl
+  | mem a => simp only [AvxRegOrMem.interpLow, AddrExpr.interp_mono hL a hb]
+
 theorem MachineData.set_mono {w} [AddressSize] (s : MachineData) (d : Dst w)
     (hb : ∀ l ∈ d.usedLabels, (L₁.label? l).isSome) (v : w.type) (p : Std.Rco Int64)
     (ret : MachineData → Effects) :

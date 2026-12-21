@@ -559,6 +559,17 @@ syntax_affixed (suffixes := avx_ext) "vpmovzx" : x64_avx_ext_op
 /-- Widen packed integers with sign extension. -/
 syntax_affixed (suffixes := avx_ext) "vpmovsx" : x64_avx_ext_op
 
+/-- AVX2 broadcast mnemonics (`src, dst`), whose source is an XMM register or memory. -/
+declare_syntax_cat x64_avx_broadcast_op (behavior := both)
+/-- Broadcast the low integer of the source to every lane. -/
+syntax_affixed (suffixes := avx_bwdq) "vpbroadcast" : x64_avx_broadcast_op
+/-- Broadcast the low double-precision value of the source to every lane. -/
+syntax &"vbroadcastsd" : x64_avx_broadcast_op
+/-- Broadcast 128 bits to both halves of a YMM register. -/
+syntax &"vbroadcasti128" : x64_avx_broadcast_op
+/-- Duplicate the low double-precision value of the source into an XMM register. -/
+syntax &"vmovddup" : x64_avx_broadcast_op
+
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
 /-- Move doubleword between XMM and 32-bit GPR/memory (zeroing upper bits). -/
@@ -750,6 +761,7 @@ syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_avx_reg ", " lineEq x6
 syntax withPosition(&"vmovlps" ppSpace lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
 syntax withPosition(x64_vmovmsk_op ppSpace lineEq x64_avx_reg ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_avx_ext_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_avx_broadcast_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

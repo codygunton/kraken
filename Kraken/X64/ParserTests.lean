@@ -1950,6 +1950,63 @@ info: ⸨prog|
 
 end gp_lanes
 
+section broadcast
+
+#guard ⸨instr| vpbroadcastb %xmm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vpbroadcast .W8 (.avx (.ymm .mm2)) (.avx (.xmm .mm1)))
+#guard ⸨instr| vpbroadcastw sym(%rip), %ymm9 ⸩ =
+  Instr.avx .W64 .W256 (.vpbroadcast .W16 (.avx (.ymm .mm9))
+    (.mem { base := some .rip, idx := none, disp := .sub (.label "sym") .after_current_instruction }))
+#guard ⸨instr| vpbroadcastd %xmm1, %xmm1 ⸩ =
+  Instr.avx .W64 .W128 (.vpbroadcast .W32 (.avx (.xmm .mm1)) (.avx (.xmm .mm1)))
+#guard ⸨instr| vpbroadcastq -8(%rsi,%r11), %ymm4 ⸩ =
+  Instr.avx .W64 .W256 (.vpbroadcast .W64 (.avx (.ymm .mm4))
+    (.mem { base := some (.reg .rsi), idx := some ⟨.r11, .W8⟩, disp := .int64 (-8) }))
+#guard ⸨instr| vbroadcastsd %xmm4, %ymm7 ⸩ =
+  Instr.avx .W64 .W256 (.vbroadcastsd (.avx (.ymm .mm7)) (.avx (.xmm .mm4)))
+#guard ⸨instr| vbroadcastsd 8(%rax,%rcx), %ymm1 ⸩ =
+  Instr.avx .W64 .W256 (.vbroadcastsd (.avx (.ymm .mm1))
+    (.mem { base := some (.reg .rax), idx := some ⟨.rcx, .W8⟩, disp := .int64 8 }))
+#guard ⸨instr| vbroadcasti128 -16(%r9), %ymm10 ⸩ =
+  Instr.avx .W64 .W256 (.vbroadcasti128 (.avx (.ymm .mm10))
+    (.mem { base := some (.reg .r9), idx := none, disp := .int64 (-16) }))
+#guard ⸨instr| vmovddup %xmm3, %xmm6 ⸩ =
+  Instr.avx .W64 .W128 (.vmovddup (.avx (.xmm .mm6)) (.avx (.xmm .mm3)))
+#guard ⸨instr| vmovddup 8(%rdi), %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vmovddup (.avx (.xmm .mm0))
+    (.mem { base := some (.reg .rdi), idx := none, disp := .int64 8 }))
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vpbroadcastq %ymm0, %ymm1 ⸩
+
+/-- error: type error: w256 != w128 -/
+#guard_msgs in
+#check ⸨prog| vbroadcasti128 (%rax), %xmm1 ⸩
+
+/--
+info: ⸨prog|
+  vpbroadcastb %xmm0, %xmm1
+  vpbroadcastw (%rax), %ymm2
+  vpbroadcastd 4(%rsp), %zmm3
+  vpbroadcastq %xmm4, %ymm5
+  vbroadcastsd (%rax), %ymm6
+  vbroadcasti128 16(%rsp), %ymm7
+  vmovddup (%rdi), %xmm8⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vpbroadcastb %xmm0, %xmm1
+  vpbroadcastw (%rax), %ymm2
+  vpbroadcastd 4(%rsp), %zmm3
+  vpbroadcastq %xmm4, %ymm5
+  vbroadcastsd (%rax), %ymm6
+  vbroadcasti128 16(%rsp), %ymm7
+  vmovddup (%rdi), %xmm8
+⸩
+
+end broadcast
+
 section nop_and_align
 
 #guard ⸨prog|

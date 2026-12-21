@@ -778,6 +778,13 @@ def evalMovGpWidth (stx : TSyntax `x64_mov_gp_op) : TermElabM Width := withRef s
   | `(x64_mov_gp_op| movq) => pure .W64
   | _                      => throwError "invalid SSE scalar move mnemonic"
 
+/-- Apply `mk` to `args`, then to the destination and the 128-bit source of a broadcast. -/
+def mkAvxBroadcast (mk : Expr) (args : Array Expr) (src dst : TSyntax `x64_avx_operand) :
+    X64ElabM Expr := do
+  let src ← withAvxOperandWidth .W128 (elabAvxRegOrMem src)
+  let dst ← elabAvxRegOrMem dst
+  mkAppWidth mk (args ++ #[dst, src])
+
 /-- The scalar transfer width of `vmovd` (`.W32`) or `vmovq` (`.W64`). -/
 def evalVmovGpWidth (stx : TSyntax `x64_vmov_gp_op) : TermElabM Width := withRef stx do
   match stx with
@@ -1101,6 +1108,18 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let sw := extSourceWidth n m w
       let src ← withAvxOperandWidth sw (elabAvxRegOrMem src)
       mkAppWidth mk #[toExpr n, toExpr m, toExpr sw, dst, src]
+  | `(x64_instr| vbroadcastsd $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr do mkAvxBroadcast (mkConst ``AvxOperation.vbroadcastsd) #[] src dst
+  | `(x64_instr| vbroadcasti128 $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr (width? := some .W256) do
+      mkAvxBroadcast (mkConst ``AvxOperation.vbroadcasti128) #[] src dst
+  | `(x64_instr| vmovddup $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    mkAvxInstr (width? := some .W128) do
+      mkAvxBroadcast (mkConst ``AvxOperation.vmovddup) #[] src dst
+  | `(x64_instr| $op:x64_avx_broadcast_op $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    let (stem, n) ← splitLaneSuffixed op
+    unless stem == "vpbroadcast" do throwErrorAt op "invalid AVX broadcast mnemonic"
+    mkAvxInstr do mkAvxBroadcast (mkConst ``AvxOperation.vpbroadcast) #[toExpr n] src dst
   | `(x64_instr| $op:x64_vmov_gp_op $src:x64_avx_reg, $dst:x64_avx_reg) =>
     let n ← evalVmovGpWidth op
     if n != .W64 then throwErrorAt op "vmovd takes no two xmm operands"

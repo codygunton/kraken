@@ -106,6 +106,12 @@ def AvxRegOrMem.toStr {w} (rm : AvxRegOrMem w) (addr_w : Width := .W64) : String
     | .W128 => "XMMWORD PTR " ++ a.toStr addr_w
 instance {w} : ToString (AvxRegOrMem w) where toString rm := rm.toStr
 
+/-- A vector register, or the `n` bits in memory that an instruction reads alone. -/
+def AvxRegOrMem.toLowStr {w} (n : Width) (rm : AvxRegOrMem w) (addr_w : Width := .W64) : String :=
+  match rm with
+  | .avx r => ToString.toString r
+  | .mem a => (RegOrMem.mem a : RegOrMem n).toStr addr_w
+
 def Operand.toStr {w} (op : Operand w) (addr_w : Width := .W64) : String := match op with
   | .regOrMem rm => rm.toStr addr_w
   | .imm v => v.toImmStr
@@ -383,6 +389,10 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpextr n dst src imm => s!"vpextr{laneSuffix n} {dst.toStr addr_w}, {src}, {imm.toImmStr}"
   | .vextractps dst src imm => s!"vextractps {dst.toStr addr_w}, {src}, {imm.toImmStr}"
   | .vpinsr n dst a b imm => s!"vpinsr{laneSuffix n} {dst}, {a}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vpbroadcast n dst src => s!"vpbroadcast{laneSuffix n} {dst.toStr addr_w}, {src.toLowStr n addr_w}"
+  | .vbroadcastsd dst src => s!"vbroadcastsd {dst.toStr addr_w}, {src.toLowStr .W64 addr_w}"
+  | .vbroadcasti128 dst src => s!"vbroadcasti128 {dst.toStr addr_w}, {src.toStr addr_w}"
+  | .vmovddup dst src => s!"vmovddup {dst.toStr addr_w}, {src.toLowStr .W64 addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

@@ -393,6 +393,11 @@ inductive AvxOperation (w : AvxWidth)
   | vextractps {dw : Width} (_ : Dst dw) (src : AvxReg .W128) (imm : ConstExpr)
   | vpinsr (n : Width) {sw : Width} (_ : AvxReg .W128) (src1 : AvxReg .W128) (src2 : RegOrMem sw)
       (imm : ConstExpr)
+  -- AVX2 broadcasts, which copy the low lane of the source, the only part read from memory, to every lane
+  | vpbroadcast (n : Width) (_ : AvxDst w) (src : AvxRegOrMem .W128)
+  | vbroadcastsd (_ : AvxDst w) (src : AvxRegOrMem .W128)
+  | vbroadcasti128 (_ : AvxDst .W256) (src : AvxRegOrMem .W128)
+  | vmovddup (_ : AvxDst .W128) (src : AvxRegOrMem .W128)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 /-- The register width the parser gives the source of a widening move from `n` to `m` bits at

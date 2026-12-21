@@ -250,6 +250,10 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpextr n d x i => s!"vpextr{laneSuffix n} ${const i}, {avxReg x}, {rm aw d}"
   | .vextractps d x i => s!"vextractps ${const i}, {avxReg x}, {rm aw d}"
   | .vpinsr n d a b i => s!"vpinsr{laneSuffix n} ${const i}, {rm aw b}, {avxReg a}, {avxReg d}"
+  | .vpbroadcast n d x => s!"vpbroadcast{laneSuffix n} {avxRm aw x}, {avxRm aw d}"
+  | .vbroadcastsd d x => s!"vbroadcastsd {avxRm aw x}, {avxRm aw d}"
+  | .vbroadcasti128 d x => s!"vbroadcasti128 {avxRm aw x}, {avxRm aw d}"
+  | .vmovddup d x => two "vmovddup" d x
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

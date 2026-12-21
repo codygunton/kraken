@@ -1024,6 +1024,15 @@ private def delabAvxExtOp (stem : String) (nExpr mExpr swExpr : Expr) (aw : Widt
   let src ← withNaryArg 5 (delabAvxRegOrMem aw)
   `(x64_instr| $op:x64_avx_ext_op $src:x64_avx_operand, $dst:x64_avx_reg)
 
+/-- Delaborate a broadcast, whose destination is argument `first` of the constructor. Its 128-bit source
+    does not give the operation width, so the destination must. -/
+private def delabAvxBroadcastOp (op : TSyntax `x64_avx_broadcast_op) (aw : Width) (first : Nat := 1) :
+    X64DelabM (TSyntax `x64_instr) := do
+  let dst ← withNaryArg first (delabAvxRegOrMem aw)
+  let src ← withNaryArg (first + 1) (delabAvxRegOrMem aw)
+  unless avxOperandDeterminesWidth dst do failure
+  `(x64_instr| $op:x64_avx_broadcast_op $src:x64_avx_operand, $dst:x64_avx_operand)
+
 private def delabVmovGpOp (nExpr : Expr) : DelabM (TSyntax `x64_vmov_gp_op) := do
   match evalWidth? nExpr with
   | some .W32 => `(x64_vmov_gp_op| vmovd)
@@ -1201,6 +1210,16 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     let dst ← withNaryArg 2 delabReg
     let src ← withNaryArg 3 delabAvxReg
     `(x64_instr| $op:x64_vmovmsk_op $src:x64_avx_reg, $dst:x64_reg)
+  | AvxOperation.vpbroadcast _ nExpr _ _ =>
+    let sfx ← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]
+    delabAvxBroadcastOp (mkSuffixed `x64_avx_broadcast_op "vpbroadcast" sfx) aw (first := 2)
+  | AvxOperation.vbroadcastsd _ _ _ => delabAvxBroadcastOp (← `(x64_avx_broadcast_op| vbroadcastsd)) aw
+  | AvxOperation.vbroadcasti128 _ _ _ =>
+    unless w? == some .W256 do failure
+    delabAvxBroadcastOp (← `(x64_avx_broadcast_op| vbroadcasti128)) aw
+  | AvxOperation.vmovddup _ _ _ =>
+    unless w? == some .W128 do failure
+    delabAvxBroadcastOp (← `(x64_avx_broadcast_op| vmovddup)) aw
   | AvxOperation.vmovq _ _ _ =>
     unless w? == some .W128 do failure
     let op ← `(x64_vmov_gp_op| vmovq)
