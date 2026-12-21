@@ -472,6 +472,20 @@ syntax &"vmovd" : x64_vmov_gp_op
 /-- Move quadword between XMM and 64-bit GPR/memory or XMM (zeroing upper bits). -/
 syntax &"vmovq" : x64_vmov_gp_op
 
+/-- VEX mnemonics moving the lane of an xmm register picked by an immediate to a general-purpose
+    register or memory (`$imm, src, dst`). -/
+declare_syntax_cat x64_avx_extract_gp_op (behavior := both)
+/-- Extract a packed integer. -/
+syntax_affixed (suffixes := avx_bwdq) "vpextr" : x64_avx_extract_gp_op
+/-- Extract a packed single-precision value. -/
+syntax &"vextractps" : x64_avx_extract_gp_op
+
+/-- VEX mnemonics inserting a general-purpose register or memory into the lane of an xmm register
+    picked by an immediate (`$imm, src2, src1, dst`). -/
+declare_syntax_cat x64_avx_insert_gp_op (behavior := both)
+/-- Insert a packed integer into the first source. -/
+syntax_affixed (suffixes := avx_bwdq) "vpinsr" : x64_avx_insert_gp_op
+
 /-- Exchange register/memory with register (`xchg*`) mnemonics. -/
 declare_syntax_cat x64_xchg_op (behavior := both)
 /-- Exchange register/memory with register. -/
@@ -607,6 +621,8 @@ syntax withPosition(x64_avx3_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_o
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_avx_extract_gp_op ppSpace lineEq x64_imm ", " lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
+syntax withPosition(x64_avx_insert_gp_op ppSpace lineEq x64_imm ", " lineEq x64_operand ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax &"vzeroupper" : x64_instr
 syntax withPosition(x64_xchg_op ppSpace lineEq x64_operand ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_rorx_op ppSpace lineEq x64_operand ", " lineEq x64_operand ", " lineEq x64_reg) : x64_instr

@@ -323,6 +323,12 @@ inductive AvxOperation (w : AvxWidth)
   | vpunpckl (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpunpckh (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vperm2i128 (_ : AvxDst .W256) (src1 src2 : AvxRegOrMem .W256) (imm : ConstExpr)
+  -- VEX transfers between the lane of an xmm register that the immediate picks and a general-purpose
+  -- register or memory, of width `dw` or `sw`
+  | vpextr (n : Width) {dw : Width} (_ : Dst dw) (src : AvxReg .W128) (imm : ConstExpr)
+  | vextractps {dw : Width} (_ : Dst dw) (src : AvxReg .W128) (imm : ConstExpr)
+  | vpinsr (n : Width) {sw : Width} (_ : AvxReg .W128) (src1 : AvxReg .W128) (src2 : RegOrMem sw)
+      (imm : ConstExpr)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
