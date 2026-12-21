@@ -308,6 +308,8 @@ syntax_affixed (suffixes := wlq) "bsf" : x64_rm_reg_op
 syntax_affixed (suffixes := wlq) "bsr" : x64_rm_reg_op
 /-- Return the number of bits set to 1 (population count). -/
 syntax_affixed (suffixes := wlq) "popcnt" : x64_rm_reg_op
+/-- Reset the lowest set bit (`dst ← src & (src - 1)`). -/
+syntax_affixed (suffixes := lq) "blsr" : x64_rm_reg_op
 
 /-- Conditional move (`cmov<cc>{w,l,q}`) mnemonics taking `(src : RegOrMem, dst : Reg)`. -/
 declare_syntax_cat x64_cmov_op (behavior := both)
@@ -482,7 +484,8 @@ declare_syntax_cat x64_rorx_op (behavior := both)
 /-- Rotate right logical without affecting flags. -/
 syntax_affixed (suffixes := lq) "rorx" : x64_rorx_op
 
-/-- BMI2 shift without affecting flags (`shlx*`, `shrx*`, `sarx*`) mnemonics. -/
+/-- BMI2 shift without affecting flags (`shlx*`, `shrx*`, `sarx*`) and zero high bits (`bzhi*`) mnemonics,
+    taking `(cnt : Reg, src : RegOrMem, dst : Reg)`. -/
 declare_syntax_cat x64_bmi2_shift_op (behavior := both)
 /-- Shift logical left without affecting flags. -/
 syntax_affixed (suffixes := lq) "shlx" : x64_bmi2_shift_op
@@ -490,6 +493,17 @@ syntax_affixed (suffixes := lq) "shlx" : x64_bmi2_shift_op
 syntax_affixed (suffixes := lq) "shrx" : x64_bmi2_shift_op
 /-- Shift arithmetic right without affecting flags. -/
 syntax_affixed (suffixes := lq) "sarx" : x64_bmi2_shift_op
+/-- Zero the bits of the source from the index in the low byte of the count upward. -/
+syntax_affixed (suffixes := lq) "bzhi" : x64_bmi2_shift_op
+
+/-- BMI mnemonics taking `(src2 : RegOrMem, src1 : Reg, dst : Reg)`. -/
+declare_syntax_cat x64_bmi_rm_op (behavior := both)
+/-- Logical AND NOT (`dst ← ~src1 & src2`). -/
+syntax_affixed (suffixes := lq) "andn" : x64_bmi_rm_op
+/-- Parallel bit deposit of `src1` to the set bits of the mask `src2`. -/
+syntax_affixed (suffixes := lq) "pdep" : x64_bmi_rm_op
+/-- Parallel bit extract of `src1` at the set bits of the mask `src2`. -/
+syntax_affixed (suffixes := lq) "pext" : x64_bmi_rm_op
 
 /-- Shift and rotate mnemonics (1- or 2-operand forms). -/
 declare_syntax_cat x64_shift_op (behavior := both)
@@ -582,6 +596,8 @@ syntax_affixed (suffixes := wlq) "nop" : x64_nop_op
 declare_syntax_cat x64_instr (behavior := both)
 syntax withPosition(x64_bin_op ppSpace lineEq x64_operand ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_rm_reg_op ppSpace lineEq x64_operand ", " lineEq x64_reg) : x64_instr
+/-- `rep bsf` and `rep bsr` are the encodings of `tzcnt` and `lzcnt`. -/
+syntax withPosition(&"rep" ppSpace lineEq x64_rm_reg_op ppSpace lineEq x64_operand ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_cmov_op ppSpace lineEq x64_operand ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_unary_op ppSpace lineEq x64_operand) : x64_instr
 syntax withPosition(x64_set_op ppSpace lineEq x64_operand) : x64_instr
@@ -611,6 +627,7 @@ syntax &"vzeroupper" : x64_instr
 syntax withPosition(x64_xchg_op ppSpace lineEq x64_operand ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_rorx_op ppSpace lineEq x64_operand ", " lineEq x64_operand ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_bmi2_shift_op ppSpace lineEq x64_reg ", " lineEq x64_operand ", " lineEq x64_reg) : x64_instr
+syntax withPosition(x64_bmi_rm_op ppSpace lineEq x64_operand ", " lineEq x64_reg ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_shift_op ppSpace lineEq x64_operand) : x64_instr
 syntax withPosition(x64_shift_op ppSpace lineEq x64_shift_count ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_shd_op ppSpace lineEq x64_shift_count ", " lineEq x64_reg ", " lineEq x64_operand) : x64_instr
