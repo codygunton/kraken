@@ -187,6 +187,9 @@ inductive RelRegOrMem | rel (_ : ConstExpr) | reg (r : Reg .W64) | mem (_ : Addr
 inductive PrefetchLevel | t0 | t1 | t2 | nta
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
 
+inductive FenceKind | l | s | m
+  deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
+
 inductive Operation (w : Width)
   -- Data movement
   | mov (_ : Dst w) (src : Operand w)
@@ -261,6 +264,9 @@ inductive Operation (w : Width)
   | ret
   | nop
   | prefetch (hint : PrefetchLevel) (src : AddrExpr)
+  -- Spin-wait hint and memory ordering
+  | pause
+  | fence (kind : FenceKind)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 -- The non-v* variants take SSE registers only.

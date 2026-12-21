@@ -851,6 +851,17 @@ private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax
       | _                 => failure
     let src ← withNaryArg 2 (delabMem aw)
     `(x64_instr| $op:x64_prefetch_op $src:x64_mem)
+  | Operation.pause _ =>
+    unless w? == some .W64 do failure
+    `(x64_instr| pause)
+  | Operation.fence _ kindExpr =>
+    unless w? == some .W64 do failure
+    let op ← match_expr kindExpr with
+      | FenceKind.l => `(x64_fence_op| lfence)
+      | FenceKind.s => `(x64_fence_op| sfence)
+      | FenceKind.m => `(x64_fence_op| mfence)
+      | _           => failure
+    `(x64_instr| $op:x64_fence_op)
   | _ => failure
 
 private def avxOperandDeterminesWidth (stx : TSyntax `x64_avx_operand) : Bool :=
