@@ -648,7 +648,7 @@ theorem Mapped.loadBytes_isSome {w : Nat} {bs : List (BitVec w × Nat)} {m : Mem
         (ih fun j hj => hl j (List.mem_cons_of_mem _ hj))
       simp only [List.map_cons, List.mapM_cons, id, hx, hxs]
       rfl
-  simpa only [Mem.loadBytes, List.allSome] using hl (List.range n) fun i hi => List.mem_range.mp hi
+  simpa only [Mem.loadBytes] using hl (List.range n) fun i hi => List.mem_range.mp hi
 
 theorem Mapped.loadBytes_eq_some_get! {w : Nat} {bs : List (BitVec w × Nat)} {m : Mem w}
     {addr : BitVec w} {n : Nat} (h : Mapped bs m) (hin : Blocks.Inside addr n bs) :

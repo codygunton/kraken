@@ -141,23 +141,23 @@ private theorem List.mapM_loop_id_some {α : Type} (xs : List α) (acc : List α
   | nil => simp [List.mapM.loop]
   | cons x xs ih => simp [List.mapM.loop, ih (x :: acc)]
 
-theorem List.allSome_map_some {α : Type} (l : List α) : List.allSome (l.map some) = some l := by
-  dsimp [List.allSome, List.mapM]
+theorem List.allSome_map_some {α : Type} (l : List α) : (l.map some).mapM id = some l := by
+  dsimp [List.mapM]
   rw [List.mapM_loop_id_some l []]
   simp
 
 /-- A list of options that reads as `some xs` is `xs` under `some`. -/
 theorem List.allSome_eq_map_some {α : Type} :
-    ∀ {l : List (Option α)} {xs : List α}, l.allSome = some xs → l = xs.map some := by
+    ∀ {l : List (Option α)} {xs : List α}, l.mapM id = some xs → l = xs.map some := by
   intro l
   induction l with
-  | nil => intro xs h; simp [List.allSome] at h; simp [← h]
+  | nil => intro xs h; simp at h; simp [← h]
   | cons o l ih =>
     intro xs h
     cases o with
-    | none => simp [List.allSome] at h
+    | none => simp at h
     | some a =>
-      simp only [List.allSome, List.mapM_cons, id, Option.bind_some] at h
+      simp only [List.mapM_cons, id, Option.bind_some] at h
       cases hl : (l.mapM id) with
       | none => rw [hl] at h; exact absurd h (by simp)
       | some ys =>
@@ -207,7 +207,7 @@ theorem Mem.loadInt_storeInt {w} (m : Mem w) (a : BitVec w) (n : Nat) (v : Int)
 theorem Mem.loadInt_one {w} (m : Mem w) (a : BitVec w) :
     m.loadInt a 1 = (m.get? a).map (fun b => (b.toNat : Int)) := by
   simp only [Mem.loadInt, Mem.loadBytes, List.range_one, List.map_cons, List.map_nil,
-    BitVec.ofNat_eq_ofNat, BitVec.add_zero, List.allSome, List.mapM_cons, List.mapM_nil, id]
+    BitVec.ofNat_eq_ofNat, BitVec.add_zero, List.mapM_cons, List.mapM_nil, id]
   cases m.get? a <;> simp [Int.ofBytes]
 
 /-- A store of one byte writes the map at the address. -/

@@ -7,7 +7,7 @@ its start is not taken. Each theorem states the baseline proposition over the
 baseline's own program text, as an `Eventually` statement.
 -/
 public import Kraken.StateCfg
-import Kraken.X64.Examples.Examples
+import Kraken.X64.Examples.WP.Programs
 
 open Std.WP
 open Lean.Order

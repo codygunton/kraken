@@ -371,6 +371,15 @@ def Program.labels (p : Program) : List Label := p.filterMap Directive.label?
 @[simp, grind =] theorem Program.labels_cons_word (n : Nat) (e : ConstExpr) (p : Program) :
     Program.labels (.word n e :: p) = Program.labels p := rfl
 
+@[simp, grind =] theorem Program.labels_cons_align (n : Nat) (pad : Option Nat) (p : Program) :
+    Program.labels (.align n pad :: p) = Program.labels p := rfl
+
+@[simp, grind =] theorem Program.labels_cons_nop (n : Option Nat) (p : Program) :
+    Program.labels (.nop n :: p) = Program.labels p := rfl
+
+@[simp, grind =] theorem Program.labels_cons_nops (n : Nat) (p : Program) :
+    Program.labels (.nops n :: p) = Program.labels p := rfl
+
 theorem Program.labels_append (a b : Program) :
     Program.labels (a ++ b) = Program.labels a ++ Program.labels b :=
   List.filterMap_append
@@ -389,7 +398,8 @@ theorem List.Nodup.eq_of_getElem?_label {P : Program} (hnd : (Program.labels P).
   | cons d P ih =>
     cases i <;> cases j <;> cases d <;>
       grind [Program.labels_cons_label, Program.labels_cons_instr, Program.labels_cons_byteArray,
-        Program.labels_cons_word, Program.mem_labels, List.mem_of_getElem?]
+        Program.labels_cons_word, Program.labels_cons_align, Program.labels_cons_nop,
+        Program.labels_cons_nops, Program.mem_labels, List.mem_of_getElem?]
 
 
 abbrev Executable := Kraken.Executable Instr ConstExpr

@@ -8,7 +8,7 @@ layout, proved by `vcgen` on the wp of the program at the start state.
 -/
 public import Kraken.X64.WP.Spec
 import Kraken.SeparationMem
-import Kraken.X64.Examples.Examples
+import Kraken.X64.Examples.WP.Programs
 
 open Std.WP
 open Lean.Order

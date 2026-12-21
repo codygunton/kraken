@@ -11,7 +11,7 @@ places the loop's labels. The invariant gives the assertion at each label,
 block.
 -/
 public import Kraken.StateCfg
-import Kraken.X64.Examples.Examples
+import Kraken.X64.Examples.WP.Programs
 
 open Std.WP
 open Lean.Order
