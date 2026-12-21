@@ -1054,6 +1054,7 @@ private def delabAvxExtractGp (op : TSyntax `x64_avx_extract_gp_op) (aw : Width)
   let imm := mkImm (← withNaryArg (first + 2) delabConstExpr)
   `(x64_instr| $op:x64_avx_extract_gp_op $imm:x64_imm, $src:x64_avx_reg, $dst:x64_operand)
 
+set_option maxRecDepth 2048 in
 /-- Delaborate an `AvxOperation w` inside `Instr.avx aw w op` into an `x64_instr`. -/
 private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (TSyntax `x64_instr) := do
   match_expr ← getExpr with
