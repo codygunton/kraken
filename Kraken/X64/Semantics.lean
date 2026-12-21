@@ -1327,13 +1327,14 @@ match i with
   -- Intel SDM Vol. 2: VPBROADCAST (with VBROADCASTI128), VBROADCAST, and MOVDDUP, whose 128-bit
   -- form reads 64 bits.
   | .vpbroadcast n dst src =>
-    src.interpLow n s p (fun x s => s.setAvx dst (BitVec.ofLanes w.bits n.bits fun _ => x) p next)
+    src.interpLow n s p (fun x s =>
+      s.setAvx dst (BitVec.ofLanes w n.toLaneWidth fun _ => x.cast (by cases n <;> rfl)) p next)
   | .vbroadcastsd dst src =>
-    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes w.bits 64 fun _ => x) p next)
+    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes w .W64 fun _ => x) p next)
   | .vbroadcasti128 dst src =>
-    src.interp s p (fun x s => s.setAvx dst (BitVec.ofLanes 256 128 fun _ => x) p next)
+    src.interp s p (fun x s => s.setAvx dst (BitVec.ofLanes .W256 .W128 fun _ => x) p next)
   | .vmovddup dst src =>
-    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes 128 64 fun _ => x) p next)
+    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes .W128 .W64 fun _ => x) p next)
 
 @[kstep]
 def Instr.interp [Labels]
