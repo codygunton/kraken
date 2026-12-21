@@ -330,7 +330,7 @@ the second. -/
 #guard match runAvx (w := .W128) (.pcmpeqd (.avx (.xmm .mm0)) at0x1008) with
   | .gp_unaligned addr bytes => addr == 0x1008 && bytes == 16
   | _ => false
-#guard match runAvx (w := .W128) (.vpcmpeqd (.avx (.xmm .mm0)) (.avx (.xmm .mm1)) at0x1008) with
+#guard match runAvx (w := .W128) (.vpcmpeq .W32 (.avx (.xmm .mm0)) (.avx (.xmm .mm1)) at0x1008) with
   | .require_read_access .. => true
   | _ => false
 

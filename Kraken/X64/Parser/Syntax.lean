@@ -504,8 +504,6 @@ syntax &"vpandn" : x64_avx3_op
 syntax &"vpor" : x64_avx3_op
 /-- Bitwise XOR. -/
 syntax &"vpxor" : x64_avx3_op
-/-- Compare packed 32-bit integers for equality (AVX/AVX2). -/
-syntax &"vpcmpeqd" : x64_avx3_op
 /-- Permute packed 32-bit integers across lanes using index vector `src1` (AVX2/AVX-512). -/
 syntax &"vpermd" : x64_avx3_op
 /-- Sums of the absolute differences of unsigned bytes, in each quadword. -/

@@ -733,7 +733,6 @@ def elabAvx3Op (stx : TSyntax `x64_avx3_op) : TermElabM Expr := withRef stx do
   | `(x64_avx3_op| vpandn)   => pure (mkConst ``AvxOperation.vpandn)
   | `(x64_avx3_op| vpor)     => pure (mkConst ``AvxOperation.vpor)
   | `(x64_avx3_op| vpxor)    => pure (mkConst ``AvxOperation.vpxor)
-  | `(x64_avx3_op| vpcmpeqd) => pure (mkConst ``AvxOperation.vpcmpeqd)
   | `(x64_avx3_op| vpermd)   => pure (mkConst ``AvxOperation.vpermd)
   | `(x64_avx3_op| vpsadbw)  => pure (mkConst ``AvxOperation.vpsadbw)
   | _                        => throwError "invalid AVX 3-operand mnemonic"

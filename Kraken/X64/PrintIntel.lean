@@ -293,7 +293,6 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vmovdqa32 dst src => s!"vmovdqa32 {dst.toStr addr_w}, {src.toStr addr_w}"
   | .vpadd n dst a b =>
     s!"vpadd{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
-  | .vpcmpeqd dst a b => s!"vpcmpeqd {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpermd dst a b => s!"vpermd {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpror n dst src imm => s!"vpror{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .vpternlogd dst b c imm => s!"vpternlogd {dst.toStr addr_w}, {b.toStr addr_w}, {c.toStr addr_w}, {imm.toImmStr}"

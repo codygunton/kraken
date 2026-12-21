@@ -190,7 +190,6 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vmovdqu32 d x => two "vmovdqu32" d x
   | .vmovdqa32 d x => two "vmovdqa32" d x
   | .vpadd n d a b => s!"vpadd{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
-  | .vpcmpeqd d a b => s!"vpcmpeqd {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpermd d a b => s!"vpermd {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpror n d x i => s!"vpror{laneSuffix n} ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpternlogd d b c i => s!"vpternlogd ${const i}, {avxRm aw c}, {avxRm aw b}, {avxRm aw d}"

@@ -60,20 +60,14 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .movdqa d m | .padd _ d m | .pcmpeqd d m | .pshufb d m | .pand d m | .pandn d m | .por d m | .pxor d m
   | .punpckl _ d m | .punpckh _ d m
   | .vmovdqu d m | .sha256rnds2 d m | .sha256msg1 d m
-  | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m => d.usedLabels ++ m.usedLabels
+  | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vmovntdq d m | .vmovupd d m | .vmovapd d m
+  | .vptest d m => d.usedLabels ++ m.usedLabels
   | .pshufd d m i | .palignr d m i | .pblendw d m i | .pclmulqdq d m i | .vpror _ d m i =>
-  | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vmovntdq d m => d.usedLabels ++ m.usedLabels
-  | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vmovupd d m | .vmovapd d m =>
-    d.usedLabels ++ m.usedLabels
-  | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vptest d m => d.usedLabels ++ m.usedLabels
-  | .pshufd d m i | .palignr d m i | .pblendw d m i | .vpror _ d m i =>
     d.usedLabels ++ m.usedLabels ++ i.usedLabels
-  | .vpadd _ d m₁ m₂ | .vpcmpeqd d m₁ m₂ | .vpermd d m₁ m₂ | .vpshufb d m₁ m₂ | .vpermi2 _ d m₁ m₂
+  | .vpadd _ d m₁ m₂ | .vpermd d m₁ m₂ | .vpshufb d m₁ m₂ | .vpermi2 _ d m₁ m₂
   | .vpand d m₁ m₂ | .vpandn d m₁ m₂ | .vpor d m₁ m₂ | .vpxor d m₁ m₂
-  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vpsllv _ d m₁ m₂ | .vpsrlv _ d m₁ m₂ =>
-  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vandp _ d m₁ m₂ | .vxorp _ d m₁ m₂ =>
-  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vpcmpeq _ d m₁ m₂ | .vpcmpgt _ d m₁ m₂ =>
-  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂
+  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vpsllv _ d m₁ m₂ | .vpsrlv _ d m₁ m₂
+  | .vandp _ d m₁ m₂ | .vxorp _ d m₁ m₂ | .vpcmpeq _ d m₁ m₂ | .vpcmpgt _ d m₁ m₂
   | .vpsub _ d m₁ m₂ | .vpmaxu _ d m₁ m₂ | .vpminu _ d m₁ m₂ | .vpsadbw d m₁ m₂
   | .vpackss _ d m₁ m₂ | .vpackus _ d m₁ m₂ =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels
@@ -87,10 +81,7 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vpmaskmovLoad _ _ _ a | .vpmaskmovStore _ a _ _ => a.usedLabels
   | .vmovsLoad _ _ a | .vmovsStore _ a _ | .vmovlpsStore a _ => a.usedLabels
   | .vpmovzx _ _ _ m | .vpmovsx _ _ _ m => m.usedLabels
-  | .vmovIn _ _ m => m.usedLabels
-  | .vmovOut _ d _ => d.usedLabels
-  | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ => []
-  | .vmovq _ _ | .vzeroupper | .vmovmsk _ _ _ => []
+  | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ | .vmovmsk _ _ _ => []
 
 def Instr.usedLabels : Instr → List Label
   | .regular _ _ op => op.usedLabels

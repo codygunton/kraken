@@ -1055,11 +1055,6 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.packedBinOp n.toLaneWidth (· + ·) a b) p next))
-  | .vpcmpeqd dst src1 src2 =>
-    src2.interp s p (fun b s =>
-    src1.interp s p (fun a s =>
-      s.setAvx dst
-        (BitVec.packedBinOp .W32 (fun x y => if x == y then 0xffffffff#32 else 0#32) a b) p next))
   | .vpermd dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
