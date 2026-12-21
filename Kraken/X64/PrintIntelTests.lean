@@ -79,7 +79,15 @@ run_meta do
     ("vpsllq $L, %ymm9, %ymm10", "vpsllq ymm10, ymm9, OFFSET L"),
     ("vpternlogd $L, %zmm11, %zmm12, %zmm13", "vpternlogd zmm13, zmm12, zmm11, OFFSET L"),
     ("vshufps $L, %zmm5, %zmm6, %zmm7", "vshufps zmm7, zmm6, zmm5, OFFSET L"),
-    ("vinserti64x4 $L, %ymm14, %zmm15, %zmm16", "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L")
+    ("vinserti64x4 $L, %ymm14, %zmm15, %zmm16", "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L"),
+    ("vpbroadcastb %xmm0, %ymm1", "vpbroadcastb ymm1, xmm0"),
+    ("vpbroadcastb (%rax), %xmm1", "vpbroadcastb xmm1, BYTE PTR [rax+0]"),
+    ("vpbroadcastw (%rax), %ymm1", "vpbroadcastw ymm1, WORD PTR [rax+0]"),
+    ("vpbroadcastd (%rax), %ymm1", "vpbroadcastd ymm1, DWORD PTR [rax+0]"),
+    ("vpbroadcastq 8(%rax), %ymm1", "vpbroadcastq ymm1, QWORD PTR [rax+8]"),
+    ("vbroadcastsd (%rax), %ymm1", "vbroadcastsd ymm1, QWORD PTR [rax+0]"),
+    ("vbroadcasti128 (%rax), %ymm1", "vbroadcasti128 ymm1, XMMWORD PTR [rax+0]"),
+    ("vmovddup (%rax), %xmm1", "vmovddup xmm1, QWORD PTR [rax+0]")
   ]
   for (att, expected) in cases do
     let got ← toIntel att

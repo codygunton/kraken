@@ -323,6 +323,11 @@ inductive AvxOperation (w : AvxWidth)
   | vpunpckl (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpunpckh (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vperm2i128 (_ : AvxDst .W256) (src1 src2 : AvxRegOrMem .W256) (imm : ConstExpr)
+  -- AVX2 broadcasts, which copy the low lane of the source, the only part read from memory, to every lane
+  | vpbroadcast (n : Width) (_ : AvxDst w) (src : AvxRegOrMem .W128)
+  | vbroadcastsd (_ : AvxDst w) (src : AvxRegOrMem .W128)
+  | vbroadcasti128 (_ : AvxDst .W256) (src : AvxRegOrMem .W128)
+  | vmovddup (_ : AvxDst .W128) (src : AvxRegOrMem .W128)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
