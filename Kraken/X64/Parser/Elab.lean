@@ -1244,6 +1244,8 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
   | `(x64_instr| nop)
   | `(x64_instr| $_op:x64_nop_op $_arg:x64_reg_or_mem) =>
     mkClosedInstr .nop
+  | `(x64_instr| ud2) =>
+    mkClosedInstr .ud2
   | `(x64_instr| $op:x64_prefetch_op $m:x64_mem) =>
     let hint ← evalPrefetchOp op
     mkRegularInstr (width? := some .W64) do

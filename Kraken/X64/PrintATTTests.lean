@@ -81,7 +81,7 @@ def corpus : List String := [
   "loopw foo", "loopew foo", "loopnew foo",
   "call foo", "call %rax", "call f@PLT", "movq f@GOTPCREL(%rip), %rax", "call *%rax", "call *(%rsp)", "call *foo(%rip)",
   "jmp %rax", "jmp *%rax", "jmp *8(%rax)", "jmp *-8(%rsp)", "jmp *(,%rax,8)", "jmp *(%eax)", "jmp *4096", "jmp *sym",
-  "jmp 8(%rax)", "call (%rsp)", "ret", "nop", "nop 5", "nopl (%rax)", "nopw 0(%rax,%rax,1)",
+  "jmp 8(%rax)", "call (%rsp)", "ret", "ud2", "nop", "nop 5", "nopl (%rax)", "nopw 0(%rax,%rax,1)",
   "nop %eax", ".align 16", ".align 16, 0x90", ".nop", ".nop 4", ".nops 5", ".nops 0",
   "a:\nb: ret\n\nc:",
   "prefetcht0 (%rax)", "prefetcht1 64(%rsi,%rcx,4)", "prefetcht2 (%eax)",

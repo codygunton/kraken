@@ -1012,6 +1012,7 @@ set_option maxHeartbeats 1000000
   -- order a thread's memory accesses as other observers see them. On a single
   -- thread none of them changes anything.
   | .pause | .fence _ => next s
+  | .ud2 => .invalid_opcode
 
 -- AVX Operations Interpreter
 def AvxOperation.interp [Labels] [address_size : AddressSize]

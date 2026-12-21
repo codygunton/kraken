@@ -160,6 +160,7 @@ def operation {w} (aw : Width) (op : Operation w) : String :=
   | .call t => s!"call {target aw t}"
   | .ret => "ret"
   | .nop => "nop"
+  | .ud2 => "ud2"
   | .prefetch h a => s!"prefetch{h} {addr aw a}"
   | .pause => "pause"
   | .fence k => s!"{k}fence"

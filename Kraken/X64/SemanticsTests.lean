@@ -185,6 +185,9 @@ private def divideError : Option String := some "#DE: Divide error"
 #guard runDiv ⸨prog| movw $-258, %ax; movb $2, %cl; idivb %cl ⸩ == divideError
 #guard runDiv ⸨prog| movq $-1, %rax; movq $-1, %rdx; movq $-1, %rcx; divq %rcx ⸩ == divideError
 
+-- `ud2` raises an invalid-opcode exception.
+#guard runDiv ⸨prog| movq $1, %rax; ud2 ⸩ == some "#UD: Invalid opcode"
+
 #guard match (letI : Labels := ⟨fun _ => none⟩; letI : AddressSize := ⟨.W64⟩
     Operation.interp (w := .W64) (.div (.reg (.low .rcx .W64))) ⟨0, 3⟩ {}
       (fun st => .done ⟨st, 3⟩) (fun a st => .done ⟨st, a⟩)) with

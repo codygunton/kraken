@@ -768,6 +768,7 @@ syntax withPosition(&"callq" ppSpace lineEq x64_target) : x64_instr
 syntax withPosition(&"jmp"   ppSpace lineEq x64_target) : x64_instr
 syntax withPosition(&"jmpq"  ppSpace lineEq x64_target) : x64_instr
 syntax &"nop" : x64_instr
+syntax &"ud2" : x64_instr
 syntax withPosition(x64_nop_op ppSpace lineEq x64_reg_or_mem) : x64_instr
 syntax withPosition(x64_prefetch_op ppSpace lineEq x64_mem) : x64_instr
 syntax &"pause" : x64_instr

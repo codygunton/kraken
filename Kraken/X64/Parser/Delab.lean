@@ -881,6 +881,9 @@ private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax
   | Operation.nop _ =>
     unless w? == some .W64 do failure
     `(x64_instr| nop)
+  | Operation.ud2 _ =>
+    unless w? == some .W64 do failure
+    `(x64_instr| ud2)
   | Operation.prefetch _ hintExpr _ =>
     unless w? == some .W64 do failure
     let op ← match_expr hintExpr with

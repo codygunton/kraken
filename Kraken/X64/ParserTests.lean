@@ -1010,6 +1010,13 @@ info: ⸨prog|
 #guard_msgs (whitespace := lax) in
 #check ⸨prog| cld; std ⸩
 
+/--
+info: ⸨prog|
+  ud2⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog| ud2 ⸩
+
 -- Test: `jrcxz`/`jecxz`/`jcxz` pick the address size from the mnemonic
 /--
 info: ⸨prog|

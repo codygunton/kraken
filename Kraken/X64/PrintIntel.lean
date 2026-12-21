@@ -232,6 +232,7 @@ def Operation.toStr {w} (op : Operation w) (addr_w : Width := .W64) : String := 
   | .call tgt => s!"call {tgt.toStr addr_w}"
   | .ret => "ret"
   | .nop => "nop"
+  | .ud2 => "ud2"
   | .prefetch h src => s!"prefetch{h} BYTE PTR {src.toStr addr_w}"
   | .pause => "pause"
   | .fence k => s!"{k}fence"

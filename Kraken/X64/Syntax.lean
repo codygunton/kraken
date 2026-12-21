@@ -280,6 +280,7 @@ inductive Operation (w : Width)
   | call (target : RelRegOrMem)
   | ret
   | nop
+  | ud2
   | prefetch (hint : PrefetchLevel) (src : AddrExpr)
   -- Spin-wait hint and memory ordering
   | pause
