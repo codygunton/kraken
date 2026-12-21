@@ -192,11 +192,14 @@ def BitVec.sumAbsDiffBytes (a b : BitVec 64) : BitVec 64 :=
   .ofNat 64 ((List.range 8).foldl
     (fun acc i => acc + ((a.lane 8 i).toNat - ((b.lane 8 i).toNat : Int)).natAbs) 0)
 
-/-- Lane `i` of `c` bits from `b` where the top bit of lane `i` of `mask` is set, and from `a` elsewhere.
+/-- Lane `i` of `laneW` bits from `b` where the top bit of lane `i` of `mask` is set, and from `a`
+elsewhere.
 
 Intel SDM Vol. 2, BLENDVPS and BLENDVPD. -/
-def BitVec.blendVariable {w : Nat} (c : Nat) (a b mask : BitVec w) : BitVec w :=
-  BitVec.ofLanes w c fun i => if (mask.lane c i).msb then b.lane c i else a.lane c i
+def BitVec.blendVariable {w : AvxWidth} (laneW : LaneWidth) (a b mask : BitVec w.bits)
+    (h : laneW.bits ≤ w.bits := by grind) : BitVec w.bits :=
+  let c := laneW.bits
+  BitVec.ofLanes w laneW (fun ⟨i, _⟩ => if (mask.lane c i).msb then b.lane c i else a.lane c i) h
 
 /-- The least unsigned word of `a` in bits 0 to 15, and its index, the least among equal words, in bits
 16 to 18; the other bits are zero.

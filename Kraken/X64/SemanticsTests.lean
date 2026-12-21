@@ -777,7 +777,7 @@ private def runCbw (w : Width) (rax : UInt64) : Option UInt64 :=
     quadword by the top bit of the mask's. -/
 
 #guard BitVec.minPosWords 0x0004_ffff_0008_0007_0003_0009_0003_0005#128 == 0x10003#128
-#guard BitVec.blendVariable 64 0x1111111111111111_2222222222222222#128 0x3333333333333333_4444444444444444#128
+#guard BitVec.blendVariable (w := .W128) .W64 0x1111111111111111_2222222222222222#128 0x3333333333333333_4444444444444444#128
     0x8000000000000000_7fffffffffffffff#128 == 0x3333333333333333_2222222222222222#128
 
 /-! `vpmuludq` multiplies the low unsigned doubleword of each quadword, and a VEX.128 form zeroes the

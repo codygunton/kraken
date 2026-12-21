@@ -1494,7 +1494,7 @@ match i with
   | .vblendvp n dst src1 src2 mask =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
-      s.setAvx dst (BitVec.blendVariable n.bits a b (s.zmms.get mask)) p next))
+      s.setAvx dst (BitVec.blendVariable n.toLaneWidth a b (s.zmms.get mask)) p next))
   | .vphminposuw dst src =>
     src.interp s p (fun a s => s.setAvx dst a.minPosWords p next)
 
