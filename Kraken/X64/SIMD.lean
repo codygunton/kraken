@@ -166,11 +166,13 @@ def BitVec.alignBytes {w : AvxWidth} (hi lo : BitVec w.bits) (imm : BitVec 8) : 
     else if j < 32 then hi.lane 8 (16 * (i / 16) + j - 16)
     else 0#8
 
-/-- Lane `i` of `c` bits from `b` where bit `i mod 8` of `imm` is set, and from `a` elsewhere.
+/-- Lane `i` of `laneW` bits from `b` where bit `i mod 8` of `imm` is set, and from `a` elsewhere.
 
 Intel SDM Vol. 2, PBLENDW, VPBLENDD, BLENDPS and BLENDPD. -/
-def BitVec.blend {w : Nat} (c : Nat) (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
-  BitVec.ofLanes w c fun i => if imm.getLsbD (i % 8) then b.lane c i else a.lane c i
+def BitVec.blend {w : AvxWidth} (laneW : LaneWidth) (a b : BitVec w.bits) (imm : BitVec 8)
+    (h : laneW.bits ≤ w.bits := by grind) : BitVec w.bits :=
+  let c := laneW.bits
+  BitVec.ofLanes w laneW (fun ⟨i, _⟩ => if imm.getLsbD (i % 8) then b.lane c i else a.lane c i) h
 
 /-- The top bit of each lane of `c` bits of `x`, the lowest lane's in bit 0. -/
 def BitVec.signBits {w : Nat} (c : Nat) (x : BitVec w) : BitVec 32 :=
@@ -230,18 +232,20 @@ def BitVec.ternaryLogic {w : Nat} (a b c : BitVec w) (imm : BitVec 8) : BitVec w
       acc ||| (pick (k / 4 % 2 == 1) a &&& pick (k / 2 % 2 == 1) b &&& pick (k % 2 == 1) c)
     else acc) 0#w
 
-/-- Within each 16-byte block, lanes of `c` bits of the block of `a` for its low half, then of the
-block of `b` for its high half. Lane `i` is picked by the `64 / c` bits of `imm` from bit
+/-- Within each 16-byte block, lanes of `c` bits (`laneW`) of the block of `a` for its low half,
+then of the block of `b` for its high half. Lane `i` is picked by the `64 / c` bits of `imm` from bit
 `64 / c * i mod 8` up: the same bits in every block for 32-bit lanes, and the next ones for 64-bit lanes.
 
 Intel SDM Vol. 2, SHUFPS and SHUFPD. -/
-def BitVec.shufflePairs {w : Nat} (c : Nat) (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+def BitVec.shufflePairs {w : AvxWidth} (laneW : LaneWidth) (a b : BitVec w.bits) (imm : BitVec 8)
+    (h : laneW.bits ≤ w.bits := by grind) : BitVec w.bits :=
+  let c := laneW.bits
   let blockLanes := 128 / c
   let selectorBits := 64 / c
-  BitVec.ofLanes w c fun i =>
+  BitVec.ofLanes w laneW (fun ⟨i, _⟩ =>
     let source := if i % blockLanes < blockLanes / 2 then a else b
     let selector := (imm.toNat >>> (selectorBits * i % 8)) % blockLanes
-    source.lane c (blockLanes * (i / blockLanes) + selector)
+    source.lane c (blockLanes * (i / blockLanes) + selector)) h
 
 /-- Lanes of `laneW` bits picked from two tables by the lanes of `idx`.
 

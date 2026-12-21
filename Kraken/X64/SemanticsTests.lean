@@ -696,9 +696,9 @@ private def hasBitTestFlags (i : Instr) (st : MachineData) (cf zf : Bool) : Bool
 #guard
   let a := 0x77777777_66666666_55555555_44444444_33333333_22222222_11111111_00000000#256
   let b := 0xffffffff_eeeeeeee_dddddddd_cccccccc_bbbbbbbb_aaaaaaaa_99999999_88888888#256
-  BitVec.blend 32 a b 0xa5#8 ==
+  BitVec.blend (w := .W256) .W32 a b 0xa5#8 ==
     0xffffffff_66666666_dddddddd_44444444_33333333_aaaaaaaa_11111111_88888888#256
-#guard BitVec.blend 16 (0#256) (BitVec.allOnes 256) 0x01#8 ==
+#guard BitVec.blend (w := .W256) .W16 (0#256) (BitVec.allOnes 256) 0x01#8 ==
   0x00000000_00000000_00000000_0000ffff_00000000_00000000_00000000_0000ffff#256
 
 /-! `vshufps` picks every 16-byte block's dwords by the same bits of the immediate, and `vshufpd`
@@ -707,9 +707,9 @@ private def hasBitTestFlags (i : Instr) (st : MachineData) (cf zf : Bool) : Bool
 #guard
   let a := 0x77777777_66666666_55555555_44444444_33333333_22222222_11111111_00000000#256
   let b := 0xffffffff_eeeeeeee_dddddddd_cccccccc_bbbbbbbb_aaaaaaaa_99999999_88888888#256
-  BitVec.shufflePairs 32 a b 0x1b#8 ==
+  BitVec.shufflePairs (w := .W256) .W32 a b 0x1b#8 ==
     0xcccccccc_dddddddd_66666666_77777777_88888888_99999999_22222222_33333333#256 &&
-  BitVec.shufflePairs 64 a b 0x06#8 ==
+  BitVec.shufflePairs (w := .W256) .W64 a b 0x06#8 ==
     0xdddddddd_cccccccc_77777777_66666666_bbbbbbbb_aaaaaaaa_11111111_00000000#256
 
 /-! `vpsrldq` shifts each 16-byte block right by bytes, and zeroes it from 16 bytes up. -/
