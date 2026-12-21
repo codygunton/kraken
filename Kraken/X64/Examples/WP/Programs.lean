@@ -1,10 +1,10 @@
 module
 
-/-! The baseline example programs that the `Program.wp` examples prove (upstream #288 split
-`Kraken/X64/Examples/Examples.lean`, where they lived, into feature-named modules). -/
-
 public import Kraken.X64.Semantics
 import Kraken.X64.Parser
+
+/-! The baseline example programs that the `Program.wp` examples prove (upstream #288 split
+`Kraken/X64/Examples/Examples.lean`, where they lived, into feature-named modules). -/
 
 @[expose] public section
 
