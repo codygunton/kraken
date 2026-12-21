@@ -239,9 +239,6 @@ declare_affixes ext_s extends ext_z
 declare_affixes avx_ps
   | /-- Packed single-precision floating-point (32-bit lanes). -/         "ps"
 
-declare_affixes avx_fp extends avx_ps
-  | /-- Packed double-precision floating-point (64-bit lanes). -/         "pd"
-
 declare_affixes avx_ps_pd extends avx_ps
   | /-- Packed double-precision floating-point (64-bit lanes). -/         "pd"
 
@@ -390,11 +387,11 @@ declare_syntax_cat x64_avx_op (behavior := both)
 /-- Move unaligned packed values. -/
 syntax_affixed (suffixes := avx_ps) "movu" : x64_avx_op
 /-- AVX move unaligned packed values. -/
-syntax_affixed (suffixes := avx_fp) "vmovu" : x64_avx_op
+syntax_affixed (suffixes := avx_ps_pd) "vmovu" : x64_avx_op
 /-- Move aligned packed values. -/
 syntax_affixed (suffixes := avx_ps) "mova" : x64_avx_op
 /-- AVX move aligned packed values. -/
-syntax_affixed (suffixes := avx_fp) "vmova" : x64_avx_op
+syntax_affixed (suffixes := avx_ps_pd) "vmova" : x64_avx_op
 /-- AVX move aligned packed integer values. -/
 syntax_affixed (suffixes := avx_dqa) "vmovdqa" : x64_avx_op
 /-- AVX move unaligned packed integer values. -/
@@ -476,9 +473,9 @@ syntax_affixed (suffixes := avx_wdq) "vpsllv" : x64_avx3_lane_op
 /-- Shift packed data right logical, each lane by the same lane of the counts. -/
 syntax_affixed (suffixes := avx_wdq) "vpsrlv" : x64_avx3_lane_op
 /-- Bitwise AND of packed floating-point values. -/
-syntax_affixed (suffixes := avx_fp) "vand" : x64_avx3_lane_op
+syntax_affixed (suffixes := avx_ps_pd) "vand" : x64_avx3_lane_op
 /-- Bitwise XOR of packed floating-point values. -/
-syntax_affixed (suffixes := avx_fp) "vxor" : x64_avx3_lane_op
+syntax_affixed (suffixes := avx_ps_pd) "vxor" : x64_avx3_lane_op
 /-- Compare packed integers for equality. -/
 syntax_affixed (suffixes := avx_bwdq) "vpcmpeq" : x64_avx3_lane_op
 /-- Compare packed signed integers for greater than. -/

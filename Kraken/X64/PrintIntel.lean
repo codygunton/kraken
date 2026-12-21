@@ -253,9 +253,6 @@ def vmovName (n : Width) : String := if n == .W32 then "vmovd" else "vmovq"
 /-- The mnemonic suffix of packed `n`-bit lanes. -/
 def laneSuffix : Width → String | .W8 => "b" | .W16 => "w" | .W32 => "d" | .W64 => "q"
 
-/-- The mnemonic suffix of packed floating-point values of `n` bits. -/
-def packedFpSuffix (n : Width) : String := if n == .W32 then "ps" else "pd"
-
 /-- The mnemonic suffix of a scalar floating-point value of `n` bits. -/
 def scalarFpSuffix (n : Width) : String := if n == .W32 then "ss" else "sd"
 
@@ -373,9 +370,9 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vmovsMerge n dst a b => s!"vmov{scalarFpSuffix n} {dst}, {a}, {b}"
   | .vmovlpsStore dst src => s!"vmovlps {(RegOrMem.mem dst : RegOrMem .W64).toStr addr_w}, {src}"
   | .vandp n dst a b =>
-    s!"vand{packedFpSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+    s!"vand{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vxorp n dst a b =>
-    s!"vxor{packedFpSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+    s!"vxor{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpcmpeq n dst a b =>
     s!"vpcmpeq{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpcmpgt n dst a b =>

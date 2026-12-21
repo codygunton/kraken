@@ -952,13 +952,6 @@ private def delabLaneSuffix (nExpr : Expr) (allowed : List Width) : DelabM Strin
   unless allowed.contains n do failure
   return match n with | .W8 => "b" | .W16 => "w" | .W32 => "d" | .W64 => "q"
 
-/-- The suffix of a packed floating-point mnemonic for the lane width `nExpr`. -/
-private def delabPackedFpSuffix (nExpr : Expr) : DelabM String := do
-  match evalWidth? nExpr with
-  | some .W32 => return "ps"
-  | some .W64 => return "pd"
-  | _         => failure
-
 /-- The suffix of a packed floating-point mnemonic for the lane width `nExpr`: `ps` or `pd`. -/
 private def delabFloatSuffix (nExpr : Expr) : DelabM String := do
   match evalWidth? nExpr with
@@ -1117,8 +1110,8 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     delabAvx3LaneOp "vpermi2" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
   | AvxOperation.vpunpckl _ nExpr _ _ _ => delabAvx3LaneOp "vpunpckl" (← delabUnpackSuffix nExpr) aw
   | AvxOperation.vpunpckh _ nExpr _ _ _ => delabAvx3LaneOp "vpunpckh" (← delabUnpackSuffix nExpr) aw
-  | AvxOperation.vandp _ nExpr _ _ _ => delabAvx3LaneOp "vand" (← delabPackedFpSuffix nExpr) aw
-  | AvxOperation.vxorp _ nExpr _ _ _ => delabAvx3LaneOp "vxor" (← delabPackedFpSuffix nExpr) aw
+  | AvxOperation.vandp _ nExpr _ _ _ => delabAvx3LaneOp "vand" (← delabFloatSuffix nExpr) aw
+  | AvxOperation.vxorp _ nExpr _ _ _ => delabAvx3LaneOp "vxor" (← delabFloatSuffix nExpr) aw
   | AvxOperation.vpcmpeq _ nExpr _ _ _ =>
     delabAvx3LaneOp "vpcmpeq" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
   | AvxOperation.vpcmpgt _ nExpr _ _ _ =>
