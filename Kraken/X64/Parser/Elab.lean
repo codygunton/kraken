@@ -625,7 +625,6 @@ def elabAvxOp (stx : TSyntax `x64_avx_op) : X64ElabM Expr := withRef stx do
   match stx with
   | `(x64_avx_op| movdqu)      => pure (mkConst ``AvxOperation.movdqu)
   | `(x64_avx_op| movdqa)      => pure (mkConst ``AvxOperation.movdqa)
-  | `(x64_avx_op| pcmpeqd)     => pure (mkConst ``AvxOperation.pcmpeqd)
   | `(x64_avx_op| vmovntdq)    => pure (mkConst ``AvxOperation.vmovntdq)
   | `(x64_avx_op| pshufb)      => pure (mkConst ``AvxOperation.pshufb)
   | `(x64_avx_op| pand)        => pure (mkConst ``AvxOperation.pand)
@@ -673,6 +672,8 @@ def elabBmiRmOp : String → TermElabM Expr
 def elabAvxImmOp (stx : TSyntax `x64_avx_imm_op) : TermElabM Expr := withRef stx do
   match stx with
   | `(x64_avx_imm_op| pshufd)    => pure (mkConst ``AvxOperation.pshufd)
+  | `(x64_avx_imm_op| pshuflw)   => pure (mkConst ``AvxOperation.pshuflw)
+  | `(x64_avx_imm_op| pshufhw)   => pure (mkConst ``AvxOperation.pshufhw)
   | `(x64_avx_imm_op| palignr)   => pure (mkConst ``AvxOperation.palignr)
   | `(x64_avx_imm_op| pblendw)   => pure (mkConst ``AvxOperation.pblendw)
   | `(x64_avx_imm_op| pclmulqdq) => pure (mkConst ``AvxOperation.pclmulqdq)
@@ -701,6 +702,8 @@ def elabAvxLaneOp : String → TermElabM Expr
   | "padd"    => pure (mkConst ``AvxOperation.padd)
   | "punpckl" => pure (mkConst ``AvxOperation.punpckl)
   | "punpckh" => pure (mkConst ``AvxOperation.punpckh)
+  | "pcmpeq"  => pure (mkConst ``AvxOperation.pcmpeq)
+  | "pcmpgt"  => pure (mkConst ``AvxOperation.pcmpgt)
   | stem      => throwError "invalid packed mnemonic '{stem}'"
 
 /-- The `AvxOperation` constructor for the stem of an `x64_avx3_lane_op`. -/
@@ -856,6 +859,21 @@ def elabAvxSd3Op (stx : TSyntax `x64_avx_sd3_op) : TermElabM Expr := withRef stx
   | `(x64_avx_sd3_op| vmulsd) => pure (mkConst ``AvxOperation.vmulsd)
   | `(x64_avx_sd3_op| vdivsd) => pure (mkConst ``AvxOperation.vdivsd)
   | _                         => throwError "invalid scalar binary64 AVX mnemonic"
+
+/-- The lane width of `pmovmskb` (`.W8`), `movmskps` (`.W32`) or `movmskpd` (`.W64`). -/
+def evalMovmskWidth (stx : TSyntax `x64_movmsk_op) : TermElabM Width := withRef stx do
+  match stx with
+  | `(x64_movmsk_op| pmovmskb) => pure .W8
+  | `(x64_movmsk_op| movmskps) => pure .W32
+  | `(x64_movmsk_op| movmskpd) => pure .W64
+  | _                          => throwError "invalid sign mask mnemonic"
+
+/-- The lane width of `vtestps` (`.W32`) or `vtestpd` (`.W64`). -/
+def evalVtestWidth (stx : TSyntax `x64_vtest_op) : TermElabM Width := withRef stx do
+  match stx with
+  | `(x64_vtest_op| vtestps) => pure .W32
+  | `(x64_vtest_op| vtestpd) => pure .W64
+  | _                        => throwError "invalid packed bit test mnemonic"
 
 /-- The `Operation` constructor for the stem of an `x64_shift_op`. -/
 def elabShiftOp : String → TermElabM Expr
@@ -1177,6 +1195,18 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let mk ← elabAvx3LaneImmOp stem
       let imm ← elabImm imm
       mkAppWidth mk ((#[toExpr n] ++ (← elabAvx3Operands src2 src1 dst)).push imm)
+  | `(x64_instr| $op:x64_movmsk_op $src:x64_avx_reg, $dst:x64_reg) =>
+    let n ← evalMovmskWidth op
+    mkAvxInstr do
+      let src ← elabAvxReg src
+      let (dst, _) ← withOperandWidth (some .W32) (elabReg dst)
+      mkAppWidth (mkConst ``AvxOperation.movmsk) #[toExpr n, dst, src]
+  | `(x64_instr| $op:x64_vtest_op $src:x64_avx_operand, $dst:x64_avx_operand) =>
+    let n ← evalVtestWidth op
+    mkAvxInstr do
+      let src ← elabAvxRegOrMem src
+      let dst ← elabAvxRegOrMem dst
+      mkAppWidth (mkConst ``AvxOperation.vtestp) #[toExpr n, dst, src]
   | `(x64_instr| $op:x64_vmov_gp_op $src:x64_avx_reg, $dst:x64_avx_reg) =>
     let n ← evalVmovGpWidth op
     if n != .W64 then throwErrorAt op "vmovd takes no two xmm operands"

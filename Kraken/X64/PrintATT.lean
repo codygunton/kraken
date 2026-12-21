@@ -182,7 +182,6 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .movOut n d x => s!"{sseMovName n} {avxReg x}, {rm aw d}"
   | .vmovntdq d x => two "vmovntdq" d x
   | .padd n d x => two s!"padd{laneSuffix n}" d x
-  | .pcmpeqd d x => two "pcmpeqd" d x
   | .pshufb d x => two "pshufb" d x
   | .pand d x => two "pand" d x
   | .pandn d x => two "pandn" d x
@@ -193,6 +192,11 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .punpckl n d x => two s!"punpckl{unpackSuffix n}" d x
   | .punpckh n d x => two s!"punpckh{unpackSuffix n}" d x
   | .pshufd d x i => s!"pshufd ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .pshuflw d x i => s!"pshuflw ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .pshufhw d x i => s!"pshufhw ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .pcmpeq n d x => two s!"pcmpeq{laneSuffix n}" d x
+  | .pcmpgt n d x => two s!"pcmpgt{laneSuffix n}" d x
+  | .movmsk n d x => s!"{movmskName n} {avxReg x}, {reg d}"
   | .palignr d x i => s!"palignr ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .pblendw d x i => s!"pblendw ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vmovdqu d x => two "vmovdqu" d x
@@ -283,6 +287,7 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vblendvp n d a b m =>
     s!"vblendv{floatSuffix n} {avxReg m}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vphminposuw d x => two "vphminposuw" d x
+  | .vtestp n d x => two s!"vtest{vtestSuffix n}" d x
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

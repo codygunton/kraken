@@ -1093,9 +1093,12 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
   | AvxOperation.vmovntdq    _ _ _ => delabAvxBinOp (← `(x64_avx_op| vmovntdq))    aw
   | AvxOperation.padd _ nExpr _ _ =>
     delabAvxLaneOp "padd" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
-  | AvxOperation.pcmpeqd     _ _ _ => delabAvxBinOp (← `(x64_avx_op| pcmpeqd))     aw
   | AvxOperation.punpckl _ nExpr _ _ => delabAvxLaneOp "punpckl" (← delabUnpackSuffix nExpr) aw
   | AvxOperation.punpckh _ nExpr _ _ => delabAvxLaneOp "punpckh" (← delabUnpackSuffix nExpr) aw
+  | AvxOperation.pcmpeq _ nExpr _ _ =>
+    delabAvxLaneOp "pcmpeq" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
+  | AvxOperation.pcmpgt _ nExpr _ _ =>
+    delabAvxLaneOp "pcmpgt" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
   | AvxOperation.pshufb      _ _ _ => delabAvxBinOp (← `(x64_avx_op| pshufb))      aw
   | AvxOperation.pand        _ _ _ => delabAvxBinOp (← `(x64_avx_op| pand))        aw
   | AvxOperation.pandn       _ _ _ => delabAvxBinOp (← `(x64_avx_op| pandn))       aw
@@ -1147,6 +1150,8 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
   | AvxOperation.vpxor    _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpxor))    aw
   | AvxOperation.vpermd    _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpermd))   aw
   | AvxOperation.pshufd    _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| pshufd))    aw
+  | AvxOperation.pshuflw   _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| pshuflw))   aw
+  | AvxOperation.pshufhw   _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| pshufhw))   aw
   | AvxOperation.palignr   _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| palignr))   aw
   | AvxOperation.pblendw   _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| pblendw))   aw
   | AvxOperation.pclmulqdq _ _ _ _ => delabAvxImmOp (← `(x64_avx_imm_op| pclmulqdq)) aw
@@ -1269,6 +1274,23 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
   | AvxOperation.vinserti128 _ _ _ _ _ =>
     unless w? == some .W256 do failure
     delabAvx3ImmOp (← `(x64_avx3_imm_op| vinserti128)) aw
+  | AvxOperation.movmsk _ nExpr _ _ =>
+    let op ← match evalWidth? nExpr with
+      | some .W8  => `(x64_movmsk_op| pmovmskb)
+      | some .W32 => `(x64_movmsk_op| movmskps)
+      | some .W64 => `(x64_movmsk_op| movmskpd)
+      | _         => failure
+    let dst ← withNaryArg 2 delabReg
+    let src ← withNaryArg 3 delabAvxReg
+    `(x64_instr| $op:x64_movmsk_op $src:x64_avx_reg, $dst:x64_reg)
+  | AvxOperation.vtestp _ nExpr _ _ =>
+    let op ← match evalWidth? nExpr with
+      | some .W32 => `(x64_vtest_op| vtestps)
+      | some .W64 => `(x64_vtest_op| vtestpd)
+      | _         => failure
+    let dst ← withNaryArg 2 (delabAvxRegOrMem aw)
+    let src ← withNaryArg 3 (delabAvxRegOrMem aw)
+    `(x64_instr| $op:x64_vtest_op $src:x64_avx_operand, $dst:x64_avx_operand)
   | AvxOperation.vmovq _ _ _ =>
     unless w? == some .W128 do failure
     let op ← `(x64_vmov_gp_op| vmovq)

@@ -1134,11 +1134,6 @@ match i with
     src.interp s p (checkAlign := true) (fun a s =>
     dst.interp s p (fun b s =>
       s.setAvxLegacy dst (BitVec.packedBinOp n.toLaneWidth (· + ·) b a) p next))
-  | .pcmpeqd dst src =>
-    src.interp s p (checkAlign := true) (fun a s =>
-    dst.interp s p (fun b s =>
-      s.setAvxLegacy dst
-        (BitVec.packedBinOp .W32 (fun x y => if x == y then 0xffffffff#32 else 0#32) b a) p next))
   | .pshufb dst src =>
     src.interp s p (checkAlign := true) (fun m s =>
     dst.interp s p (fun a s =>
@@ -1178,6 +1173,24 @@ match i with
   | .pshufd dst src imm =>
     src.interp s p (checkAlign := true) (fun a s =>
       s.setAvxLegacy dst (a.shuffleDwords ((imm.interp! p).toBitVec.take 8)) p next)
+  | .pshuflw dst src imm =>
+    src.interp s p (checkAlign := true) (fun a s =>
+      s.setAvxLegacy dst (a.shuffleWords (high := false) ((imm.interp! p).toBitVec.take 8)) p next)
+  | .pshufhw dst src imm =>
+    src.interp s p (checkAlign := true) (fun a s =>
+      s.setAvxLegacy dst (a.shuffleWords (high := true) ((imm.interp! p).toBitVec.take 8)) p next)
+  | .pcmpeq n dst src =>
+    src.interp s p (checkAlign := true) (fun a s =>
+    dst.interp s p (fun b s =>
+      s.setAvxLegacy dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if x == y then .allOnes _ else 0) b a) p next))
+  -- Signed: each lane of the destination greater than that of the source.
+  | .pcmpgt n dst src =>
+    src.interp s p (checkAlign := true) (fun a s =>
+    dst.interp s p (fun b s =>
+      s.setAvxLegacy dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if y.slt x then .allOnes _ else 0) b a) p next))
+  | .movmsk n dst src => next (s.setReg dst ((s.zmms.get src).signBits n.bits))
   | .palignr dst src imm =>
     src.interp s p (checkAlign := true) (fun lo s =>
     dst.interp s p (fun hi s =>
@@ -1356,6 +1369,11 @@ match i with
       s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
         (fun x y => if y.slt x then .allOnes _ else 0) a b) p next))
   | .vmovmsk n dst src => next (s.setReg dst ((s.zmms.get src).signBits n.bits))
+  | .vtestp n dst src =>
+    src.interp s p (fun b s =>
+    dst.interp s p (fun a s =>
+      next { s with status := { cf := (~~~a &&& b).signBits n.bits == 0, pf := false, af := false,
+                                zf := (a &&& b).signBits n.bits == 0, sf := false, of := false } }))
   | .vptest dst src =>
     src.interp s p (fun b s =>
     dst.interp s p (fun a s =>

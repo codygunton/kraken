@@ -158,6 +158,14 @@ def BitVec.shuffleBytes {w : AvxWidth} (a m : BitVec w.bits) : BitVec w.bits :=
 def BitVec.shuffleDwords {w : AvxWidth} (a : BitVec w.bits) (imm : BitVec 8) : BitVec w.bits :=
   BitVec.ofLanes w .W32 fun ⟨i, _⟩ => a.lane 32 (4 * (i / 4) + (imm.toNat >>> (2 * (i % 4))) % 4)
 
+/-- Words of `a` picked by `imm` within the low quadword of each 16-byte block, or within the high one if
+`high`: word `i` of that quadword takes bits `2i` and `2i + 1`. The other quadword is kept. -/
+def BitVec.shuffleWords {w : AvxWidth} (high : Bool) (a : BitVec w.bits) (imm : BitVec 8) :
+    BitVec w.bits :=
+  BitVec.ofLanes w .W16 fun ⟨i, _⟩ =>
+    if (4 ≤ i % 8) == high then a.lane 16 (i - i % 4 + (imm.toNat >>> (2 * (i % 4))) % 4)
+    else a.lane 16 i
+
 /-- Within each 16-byte block, `hi` above `lo`, shifted right by `imm` bytes, keeping the low 16. -/
 def BitVec.alignBytes {w : AvxWidth} (hi lo : BitVec w.bits) (imm : BitVec 8) : BitVec w.bits :=
   BitVec.ofLanes w .W8 fun ⟨i, _⟩ =>

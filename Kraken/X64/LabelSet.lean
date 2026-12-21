@@ -58,13 +58,13 @@ def Operation.usedLabels {w} : Operation w → List Label
 
 def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .movups d m | .vmovups d m | .movaps d m | .vmovaps d m | .vmovdqa d m | .subps d m | .addps d m | .movdqu d m
-  | .movdqa d m | .padd _ d m | .pcmpeqd d m | .pshufb d m | .pand d m | .pandn d m | .por d m | .pxor d m
-  | .punpckl _ d m | .punpckh _ d m
+  | .movdqa d m | .padd _ d m | .pshufb d m | .pand d m | .pandn d m | .por d m | .pxor d m
+  | .punpckl _ d m | .punpckh _ d m | .pcmpeq _ d m | .pcmpgt _ d m | .vtestp _ d m
   | .vmovdqu d m | .sha256rnds2 d m | .sha256msg1 d m
   | .sha256msg2 d m | .vmovdqu32 d m | .vmovdqa32 d m | .vmovntdq d m | .vmovupd d m | .vmovapd d m
   | .vptest d m | .vpbroadcast _ d m | .vbroadcastsd d m | .vbroadcasti128 d m | .vmovddup d m =>
     d.usedLabels ++ m.usedLabels
-  | .pshufd d m i | .palignr d m i | .pblendw d m i | .pclmulqdq d m i | .vpror _ d m i
+  | .pshufd d m i | .pshuflw d m i | .pshufhw d m i | .palignr d m i | .pblendw d m i | .pclmulqdq d m i | .vpror _ d m i
   | .vextractf128 d m i | .vextracti128 d m i | .vpermq d m i | .vpermpd d m i
   | .vpshufd d m i | .vpsrldq d m i =>
     d.usedLabels ++ m.usedLabels ++ i.usedLabels
@@ -88,7 +88,7 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vpmaskmovLoad _ _ _ a | .vpmaskmovStore _ a _ _ => a.usedLabels
   | .vmovsLoad _ _ a | .vmovsStore _ a _ | .vmovlpsStore a _ => a.usedLabels
   | .vpmovzx _ _ _ m | .vpmovsx _ _ _ m => m.usedLabels
-  | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ | .vmovmsk _ _ _ => []
+  | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ | .vmovmsk _ _ _ | .movmsk _ _ _ => []
   | .vpextr _ d _ i | .vextractps d _ i => d.usedLabels ++ i.usedLabels
   | .vpinsr _ _ _ m i => m.usedLabels ++ i.usedLabels
   | .vaddsd _ _ m | .vsubsd _ _ m | .vmulsd _ _ m | .vdivsd _ _ m | .vucomisd _ m

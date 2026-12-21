@@ -2236,6 +2236,44 @@ info: ⸨prog|
 
 end scalar_f64_and_integer_multiply
 
+section sse_legacy_int
+
+#guard ⸨instr| pcmpeqb %xmm1, %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.pcmpeq .W8 (.avx (.xmm .mm2)) (.avx (.xmm .mm1)))
+#guard ⸨instr| pmovmskb %xmm0, %eax ⸩ =
+  Instr.avx .W64 .W128 (.movmsk .W8 (.low .rax .W32) (.xmm .mm0))
+#guard ⸨instr| vtestpd %ymm1, %ymm0 ⸩ =
+  Instr.avx .W64 .W256 (.vtestp .W64 (.avx (.ymm .mm0)) (.avx (.ymm .mm1)))
+
+/--
+info: ⸨prog|
+  pcmpeqb %xmm1, %xmm2
+  pcmpeqd (%rax), %xmm3
+  pcmpgtq %xmm4, %xmm5
+  pmovmskb %xmm0, %eax
+  movmskps %xmm1, %ecx
+  movmskpd %xmm2, %edx
+  pshuflw $27, %xmm1, %xmm2
+  pshufhw $0, (%rax), %xmm3
+  vtestps %ymm1, %ymm0
+  vtestpd (%rax), %xmm2⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  pcmpeqb %xmm1, %xmm2
+  pcmpeqd (%rax), %xmm3
+  pcmpgtq %xmm4, %xmm5
+  pmovmskb %xmm0, %eax
+  movmskps %xmm1, %ecx
+  movmskpd %xmm2, %edx
+  pshuflw $0x1b, %xmm1, %xmm2
+  pshufhw $0, (%rax), %xmm3
+  vtestps %ymm1, %ymm0
+  vtestpd (%rax), %xmm2
+⸩
+
+end sse_legacy_int
+
 section nop_and_align
 
 #guard ⸨prog|
