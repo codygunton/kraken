@@ -1314,7 +1314,8 @@ match i with
       let index := ((imm.interp! p).toBitVec.take 8).toNat % (128 / n.bits)
       let a := s.zmms.get src1
       next (s.setAvxReg dst
-        (BitVec.ofLanes 128 n.bits fun i => if i == index then v.zeroExtend _ else a.lane n.bits i)))
+        (BitVec.ofLanes .W128 n.toLaneWidth fun ⟨i, _⟩ =>
+          if i == index then v.zeroExtend _ else a.lane _ i)))
 
 @[kstep]
 def Instr.interp [Labels]
