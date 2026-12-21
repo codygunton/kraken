@@ -380,6 +380,9 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpmovsx n m dst src =>
     let src := src.toLowStr (w.bytes / m.bytes * n.bytes) addr_w
     s!"vpmovsx{laneSuffix n}{laneSuffix m} {dst}, {src}"
+  | .vpextr n dst src imm => s!"vpextr{laneSuffix n} {dst.toStr addr_w}, {src}, {imm.toImmStr}"
+  | .vextractps dst src imm => s!"vextractps {dst.toStr addr_w}, {src}, {imm.toImmStr}"
+  | .vpinsr n dst a b imm => s!"vpinsr{laneSuffix n} {dst}, {a}, {b.toStr addr_w}, {imm.toImmStr}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

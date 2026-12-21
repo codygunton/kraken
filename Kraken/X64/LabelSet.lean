@@ -83,6 +83,8 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vmovsLoad _ _ a | .vmovsStore _ a _ | .vmovlpsStore a _ => a.usedLabels
   | .vpmovzx _ _ _ m | .vpmovsx _ _ _ m => m.usedLabels
   | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ | .vmovmsk _ _ _ => []
+  | .vpextr _ d _ i | .vextractps d _ i => d.usedLabels ++ i.usedLabels
+  | .vpinsr _ _ _ m i => m.usedLabels ++ i.usedLabels
 
 def Instr.usedLabels : Instr → List Label
   | .regular _ _ op => op.usedLabels

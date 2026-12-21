@@ -1030,6 +1030,21 @@ private def delabVmovGpOp (nExpr : Expr) : DelabM (TSyntax `x64_vmov_gp_op) := d
   | some .W64 => `(x64_vmov_gp_op| vmovq)
   | _         => failure
 
+/-- Whether the general-purpose operand `rmExpr`, of width `wExpr`, of a transfer to or from an
+    `n`-bit lane parses back to the same width: a register shows its width, and memory is `n` bits. -/
+private def isGpLaneOperandCanonical (nExpr wExpr rmExpr : Expr) : Bool :=
+  rmExpr.isAppOfArity ``RegOrMem.reg 2 || nExpr == wExpr
+
+/-- Delaborate a transfer from an `n`-bit lane to a general-purpose operand, the destination being
+    argument `first` of the constructor. -/
+private def delabAvxExtractGp (op : TSyntax `x64_avx_extract_gp_op) (aw : Width)
+    (nExpr dwExpr dstExpr : Expr) (first : Nat) : X64DelabM (TSyntax `x64_instr) := do
+  unless isGpLaneOperandCanonical nExpr dwExpr dstExpr do failure
+  let dst ← withNaryArg first (delabRegOrMemOperand aw)
+  let src ← withNaryArg (first + 1) delabAvxReg
+  let imm := mkImm (← withNaryArg (first + 2) delabConstExpr)
+  `(x64_instr| $op:x64_avx_extract_gp_op $imm:x64_imm, $src:x64_avx_reg, $dst:x64_operand)
+
 /-- Delaborate an `AvxOperation w` inside `Instr.avx aw w op` into an `x64_instr`. -/
 private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (TSyntax `x64_instr) := do
   match_expr ← getExpr with
@@ -1204,6 +1219,23 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     let dst ← withNaryArg 2 delabAvxReg
     let src ← withNaryArg 3 (delabRegOrMemOperand aw)
     `(x64_instr| $op:x64_vmov_gp_op $src:x64_operand, $dst:x64_avx_reg)
+  | AvxOperation.vpextr _ nExpr dwExpr dstExpr _ _ =>
+    unless w? == some .W128 do failure
+    let op := mkSuffixed `x64_avx_extract_gp_op "vpextr" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64])
+    delabAvxExtractGp op aw nExpr dwExpr dstExpr (first := 3)
+  | AvxOperation.vextractps _ dwExpr dstExpr _ _ =>
+    unless w? == some .W128 do failure
+    delabAvxExtractGp (← `(x64_avx_extract_gp_op| vextractps)) aw (toExpr Width.W32) dwExpr dstExpr
+      (first := 2)
+  | AvxOperation.vpinsr _ nExpr swExpr _ _ srcExpr _ =>
+    unless w? == some .W128 do failure
+    unless isGpLaneOperandCanonical nExpr swExpr srcExpr do failure
+    let op := mkSuffixed `x64_avx_insert_gp_op "vpinsr" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64])
+    let dst ← withNaryArg 3 delabAvxReg
+    let src1 ← withNaryArg 4 delabAvxReg
+    let src2 ← withNaryArg 5 (delabRegOrMemOperand aw)
+    let imm := mkImm (← withNaryArg 6 delabConstExpr)
+    `(x64_instr| $op:x64_avx_insert_gp_op $imm:x64_imm, $src2:x64_operand, $src1:x64_avx_reg, $dst:x64_avx_reg)
   | AvxOperation.vzeroupper _ =>
     unless w? == some .W128 do failure
     `(x64_instr| vzeroupper)

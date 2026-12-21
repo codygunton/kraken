@@ -392,6 +392,50 @@ private def runMasked {w} (op : AvxOperation w) : Effects :=
 #guard accessChecks (runAvx (w := .W128) (.vpmovsx .W16 .W32 (sw := .W128) (.xmm .mm0) at0x1010)) ==
   some ([(0x1010, 0x1018)], [])
 
+/-! A lane moved to or from a general-purpose operand is picked by the low bits of the immediate.
+    Writing a 32-bit register clears its upper half, and `vpinsr` clears the bits from 128 up. -/
+
+private def runAvxFrom {w} (st : MachineData) (op : AvxOperation w) : Option MachineData :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  match op.interp ⟨0, 1⟩ st (fun s => .done ⟨s, 1⟩) with
+  | .done ⟨s', _⟩ => some s'
+  | _ => none
+
+/-- `rax` all ones, and the bytes of `xmm0` numbered from 0 up, under all-ones upper bits. -/
+private def lanes : MachineData :=
+  { s with
+    regs := { rax := 0xffffffffffffffff }
+    zmms := ({} : RegZmms).set (.zmm .mm0)
+      (BitVec.allOnes 384 ++ 0x0f0e0d0c0b0a09080706050403020100#128) }
+
+#guard (runAvxFrom lanes (w := .W128)
+    (.vpextr .W8 (.reg (.low .rax .W32)) (.xmm .mm0) (.int64 17))).map (·.regs.rax) == some 0x01
+#guard (runAvxFrom lanes (w := .W128)
+    (.vpextr .W64 (.reg (.low .rax .W64)) (.xmm .mm0) (.int64 3))).map (·.regs.rax) ==
+  some 0x0f0e0d0c0b0a0908
+#guard (runAvxFrom lanes (w := .W128)
+    (.vextractps (.reg (.low .rax .W32)) (.xmm .mm0) (.int64 6))).map (·.regs.rax) == some 0x0b0a0908
+#guard (runAvxFrom lanes (w := .W128)
+    (.vpinsr .W32 (.xmm .mm0) (.xmm .mm0) (.reg (.low .rax .W32)) (.int64 5))).map
+      (·.zmms.get (.zmm .mm0)) ==
+  some ((0x0f0e0d0c0b0a0908ffffffff03020100#128).zeroExtend 512)
+#guard (runAvxFrom lanes (w := .W128)
+    (.vpinsr .W8 (.xmm .mm1) (.xmm .mm0) (.reg (.low .rax .W32)) (.int64 16))).map
+      (·.zmms.get (.zmm .mm1)) ==
+  some ((0x0f0e0d0c0b0a090807060504030201ff#128).zeroExtend 512)
+
+-- In memory, the general-purpose operand is as wide as a lane.
+private def gp0x1010 : AddrExpr := { base := none, idx := none, disp := .int64 0x1010 }
+
+#guard accessChecks (runAvx (w := .W128) (.vpextr .W8 (dw := .W8) (.mem gp0x1010) (.xmm .mm0) (.int64 1))) ==
+  some ([], [(0x1010, 0x1011)])
+#guard accessChecks (runAvx (w := .W128) (.vextractps (dw := .W32) (.mem gp0x1010) (.xmm .mm0) (.int64 1))) ==
+  some ([], [(0x1010, 0x1014)])
+#guard accessChecks (runAvx (w := .W128)
+    (.vpinsr .W64 (sw := .W64) (.xmm .mm0) (.xmm .mm0) (.mem gp0x1010) (.int64 1))) ==
+  some ([(0x1010, 0x1018)], [])
+
 section nop_and_align
 
 private def nopAlignProg : Program := ⸨prog|

@@ -387,6 +387,12 @@ inductive AvxOperation (w : AvxWidth)
   -- `sw` bits, or memory.
   | vpmovzx (n m : Width) {sw : AvxWidth} (_ : AvxReg w) (src : AvxRegOrMem sw)
   | vpmovsx (n m : Width) {sw : AvxWidth} (_ : AvxReg w) (src : AvxRegOrMem sw)
+  -- VEX transfers between the lane of an xmm register that the immediate picks and a general-purpose
+  -- register or memory, of width `dw` or `sw`
+  | vpextr (n : Width) {dw : Width} (_ : Dst dw) (src : AvxReg .W128) (imm : ConstExpr)
+  | vextractps {dw : Width} (_ : Dst dw) (src : AvxReg .W128) (imm : ConstExpr)
+  | vpinsr (n : Width) {sw : Width} (_ : AvxReg .W128) (src1 : AvxReg .W128) (src2 : RegOrMem sw)
+      (imm : ConstExpr)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 /-- The register width the parser gives the source of a widening move from `n` to `m` bits at
