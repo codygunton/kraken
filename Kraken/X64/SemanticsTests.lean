@@ -690,3 +690,41 @@ private def hasBitTestFlags (i : Instr) (st : MachineData) (cf zf : Bool) : Bool
   some ([(0x1010, 0x1020)], [])
 #guard accessChecks (runAvx (w := .W128) (.vmovddup (.avx (.xmm .mm0)) at0x1010)) ==
   some ([(0x1010, 0x1018)], [])
+
+/-! A blend takes lane `i` from the second source where bit `i mod 8` of the immediate is set. -/
+
+#guard
+  let a := 0x77777777_66666666_55555555_44444444_33333333_22222222_11111111_00000000#256
+  let b := 0xffffffff_eeeeeeee_dddddddd_cccccccc_bbbbbbbb_aaaaaaaa_99999999_88888888#256
+  BitVec.blend 32 a b 0xa5#8 ==
+    0xffffffff_66666666_dddddddd_44444444_33333333_aaaaaaaa_11111111_88888888#256
+#guard BitVec.blend 16 (0#256) (BitVec.allOnes 256) 0x01#8 ==
+  0x00000000_00000000_00000000_0000ffff_00000000_00000000_00000000_0000ffff#256
+
+/-! `vshufps` picks every 16-byte block's dwords by the same bits of the immediate, and `vshufpd`
+    each block's quadwords by the next two bits. -/
+
+#guard
+  let a := 0x77777777_66666666_55555555_44444444_33333333_22222222_11111111_00000000#256
+  let b := 0xffffffff_eeeeeeee_dddddddd_cccccccc_bbbbbbbb_aaaaaaaa_99999999_88888888#256
+  BitVec.shufflePairs 32 a b 0x1b#8 ==
+    0xcccccccc_dddddddd_66666666_77777777_88888888_99999999_22222222_33333333#256 &&
+  BitVec.shufflePairs 64 a b 0x06#8 ==
+    0xdddddddd_cccccccc_77777777_66666666_bbbbbbbb_aaaaaaaa_11111111_00000000#256
+
+/-! `vpsrldq` shifts each 16-byte block right by bytes, and zeroes it from 16 bytes up. -/
+
+#guard
+  let a := 0x77777777_66666666_55555555_44444444_33333333_22222222_11111111_00000000#256
+  (0#256).alignBytes a 4#8 ==
+    0x00000000_77777777_66666666_55555555_00000000_33333333_22222222_11111111#256 &&
+  (0#256).alignBytes a 16#8 == 0#256
+
+/-! The VEX forms of `pshufd` and `palignr` do not fault on a memory operand that is not 16-byte aligned. -/
+
+#guard match runAvx (w := .W128) (.vpshufd (.avx (.xmm .mm0)) at0x1008 (.int64 0)) with
+  | .require_read_access .. => true
+  | _ => false
+#guard match runAvx (w := .W128) (.vpalignr (.avx (.xmm .mm0)) (.avx (.xmm .mm1)) at0x1008 (.int64 0)) with
+  | .require_read_access .. => true
+  | _ => false

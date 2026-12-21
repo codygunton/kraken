@@ -2087,6 +2087,82 @@ info: ⸨prog|
 
 end lane_insert_extract
 
+section shuffle_blend
+
+#guard ⸨instr| vpshufd $0x1b, %ymm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vpshufd (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 0x1b))
+#guard ⸨instr| vpshufd $78, (%rax), %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.vpshufd (.avx (.xmm .mm2))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }) (.int64 78))
+#guard ⸨instr| vpalignr $8, %xmm1, %xmm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W128 (.vpalignr (.avx (.xmm .mm3)) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.int64 8))
+#guard ⸨instr| vpsrldq $8, %ymm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vpsrldq (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 8))
+#guard ⸨instr| vpblendd $0xf0, %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpblend .W32 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 0xf0))
+#guard ⸨instr| vpblendw $0xf0, (%rax), %xmm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W128 (.vpblend .W16 (.avx (.xmm .mm3)) (.avx (.xmm .mm2))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }) (.int64 0xf0))
+#guard ⸨instr| vblendps $3, 16(%rsp), %xmm2, %xmm3 ⸩ =
+  Instr.avx .W64 .W128 (.vblendp .W32 (.avx (.xmm .mm3)) (.avx (.xmm .mm2))
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 16 }) (.int64 3))
+#guard ⸨instr| vblendpd $5, %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vblendp .W64 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 5))
+#guard ⸨instr| vshufps $0x44, %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vshufp .W32 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.int64 0x44))
+#guard ⸨instr| vshufpd $1, %xmm1, %xmm1, %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.vshufp .W64 (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm1)) (.int64 1))
+#guard ⸨instr| vunpcklpd (%rsi), %xmm1, %xmm1 ⸩ =
+  Instr.avx .W64 .W128 (.vunpcklp .W64 (.avx (.xmm .mm1)) (.avx (.xmm .mm1))
+    (.mem { base := some (.reg .rsi), idx := none, disp := .int64 0 }))
+#guard ⸨instr| vunpckhpd %ymm0, %ymm1, %ymm2 ⸩ =
+  Instr.avx .W64 .W256 (.vunpckhp .W64 (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.avx (.ymm .mm0)))
+#guard ⸨instr| vunpcklps %xmm2, %xmm0, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vunpcklp .W32 (.avx (.xmm .mm0)) (.avx (.xmm .mm0)) (.avx (.xmm .mm2)))
+#guard ⸨instr| vmovlhps %xmm0, %xmm1, %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.vmovlhps (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm0)))
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vmovlhps %ymm0, %ymm1, %ymm2 ⸩
+
+/--
+info: ⸨prog|
+  vpshufd $27, 32(%rsp), %ymm2
+  vpalignr $8, (%rax), %ymm2, %ymm3
+  vpsrldq $4, %xmm1, %xmm2
+  vpblendd $240, sym(%rip), %ymm2, %ymm3
+  vpblendw $15, %xmm1, %xmm2, %xmm3
+  vblendps $1, %ymm1, %ymm2, %ymm3
+  vblendpd $2, (%rax), %xmm2, %xmm3
+  vshufps $68, %zmm5, %zmm6, %zmm7
+  vshufpd $1, 16(%rsp), %ymm2, %ymm3
+  vunpcklps %xmm1, %xmm2, %xmm3
+  vunpcklpd (%rsi), %xmm1, %xmm1
+  vunpckhps %ymm1, %ymm2, %ymm3
+  vunpckhpd %ymm0, %ymm1, %ymm2
+  vmovlhps %xmm0, %xmm1, %xmm2⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vpshufd $0x1b, 32(%rsp), %ymm2
+  vpalignr $8, (%rax), %ymm2, %ymm3
+  vpsrldq $4, %xmm1, %xmm2
+  vpblendd $0xf0, sym(%rip), %ymm2, %ymm3
+  vpblendw $0x0f, %xmm1, %xmm2, %xmm3
+  vblendps $1, %ymm1, %ymm2, %ymm3
+  vblendpd $2, (%rax), %xmm2, %xmm3
+  vshufps $0x44, %zmm5, %zmm6, %zmm7
+  vshufpd $1, 16(%rsp), %ymm2, %ymm3
+  vunpcklps %xmm1, %xmm2, %xmm3
+  vunpcklpd (%rsi), %xmm1, %xmm1
+  vunpckhps %ymm1, %ymm2, %ymm3
+  vunpckhpd %ymm0, %ymm1, %ymm2
+  vmovlhps %xmm0, %xmm1, %xmm2
+⸩
+
+end shuffle_blend
+
 section nop_and_align
 
 #guard ⸨prog|

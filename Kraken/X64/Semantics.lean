@@ -1109,7 +1109,7 @@ match i with
   | .pblendw dst src imm =>
     src.interp s p (checkAlign := true) (fun b s =>
     dst.interp s p (fun a s =>
-      s.setAvxLegacy dst (a.blendWords b ((imm.interp! p).toBitVec.take 8)) p next))
+      s.setAvxLegacy dst (BitVec.blend 16 a b ((imm.interp! p).toBitVec.take 8)) p next))
   | .vmovdqu dst src => src.interp s p (fun val s => s.setAvx dst val p next)
   | .vmovIn _ dst src => src.interp s p (fun v s => next (s.setAvxReg dst (v.zeroExtend _)))
   | .vmovOut n dst src => s.set dst ((s.zmms.get src).take n.bits) p next
@@ -1155,10 +1155,10 @@ match i with
     src2.interp s p (fun m s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a.shuffleBytes m) p next))
-  | .vshufps dst src1 src2 imm =>
+  | .vshufp n dst src1 src2 imm =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
-      s.setAvx dst (a.shuffleDwordPairs b ((imm.interp! p).toBitVec.take 8)) p next))
+      s.setAvx dst (BitVec.shufflePairs n.bits a b ((imm.interp! p).toBitVec.take 8)) p next))
   -- The destination holds the indices, and is then overwritten.
   | .vpermi2 n dst src1 src2 =>
     src2.interp s p (fun b s =>
@@ -1217,11 +1217,11 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a ^^^ b) p next))
-  | .vpunpckl n dst src1 src2 =>
+  | .vpunpckl n dst src1 src2 | .vunpcklp n dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.unpack n.toLaneWidth (high := false) a b) p next))
-  | .vpunpckh n dst src1 src2 =>
+  | .vpunpckh n dst src1 src2 | .vunpckhp n dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.unpack n.toLaneWidth (high := true) a b) p next))
@@ -1349,6 +1349,27 @@ match i with
   | .vpermq dst src imm | .vpermpd dst src imm =>
     src.interp s p (fun a s =>
       s.setAvx dst (a.permuteQwords ((imm.interp! p).toBitVec.take 8)) p next)
+  | .vpshufd dst src imm =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (a.shuffleDwords ((imm.interp! p).toBitVec.take 8)) p next)
+  -- The first source is above the second (Intel SDM Vol. 2, PALIGNR).
+  | .vpalignr dst src1 src2 imm =>
+    src2.interp s p (fun lo s =>
+    src1.interp s p (fun hi s =>
+      s.setAvx dst (hi.alignBytes lo ((imm.interp! p).toBitVec.take 8)) p next))
+  -- Each 16-byte block shifted right by `imm` bytes, so all zero from 16 up (Intel SDM Vol. 2, PSRLDQ).
+  | .vpsrldq dst src imm =>
+    src.interp s p (fun a s =>
+      s.setAvx dst ((0#_).alignBytes a ((imm.interp! p).toBitVec.take 8)) p next)
+  | .vpblend n dst src1 src2 imm | .vblendp n dst src1 src2 imm =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.blend n.bits a b ((imm.interp! p).toBitVec.take 8)) p next))
+  -- The low quadword of each source, the first one low (Intel SDM Vol. 2, MOVLHPS).
+  | .vmovlhps dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.unpack 64 (high := false) a b) p next))
 
 @[kstep]
 def Instr.interp [Labels]

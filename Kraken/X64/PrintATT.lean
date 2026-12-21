@@ -209,7 +209,7 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpror n d x i => s!"vpror{laneSuffix n} ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpternlogd d b c i => s!"vpternlogd ${const i}, {avxRm aw c}, {avxRm aw b}, {avxRm aw d}"
   | .vpshufb d a b => s!"vpshufb {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
-  | .vshufps d a b i => s!"vshufps ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vshufp n d a b i => s!"vshuf{floatSuffix n} ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpermi2 n d a b => s!"vpermi2{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vinserti64x4 d a b i => s!"vinserti64x4 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vinsertf128 d a b i => s!"vinsertf128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
@@ -261,6 +261,14 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vperm2f128 d a b i => s!"vperm2f128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpermq d x i => s!"vpermq ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpermpd d x i => s!"vpermpd ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .vpshufd d x i => s!"vpshufd ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .vpalignr d a b i => s!"vpalignr ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpsrldq d x i => s!"vpsrldq ${const i}, {avxRm aw x}, {avxRm aw d}"
+  | .vpblend n d a b i => s!"vpblend{laneSuffix n} ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vblendp n d a b i => s!"vblend{floatSuffix n} ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vunpcklp n d a b => s!"vunpckl{floatSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vunpckhp n d a b => s!"vunpckh{floatSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vmovlhps d a b => s!"vmovlhps {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

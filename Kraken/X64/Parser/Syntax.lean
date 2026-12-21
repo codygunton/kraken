@@ -242,6 +242,9 @@ declare_affixes avx_ps
 declare_affixes avx_fp extends avx_ps
   | /-- Packed double-precision floating-point (64-bit lanes). -/         "pd"
 
+declare_affixes avx_ps_pd extends avx_ps
+  | /-- Packed double-precision floating-point (64-bit lanes). -/         "pd"
+
 declare_affixes avx_dqa
   | /-- Default aligned packed integer move. -/                           ""
   | /-- 32-bit doubleword elements. -/                                    "32"
@@ -254,6 +257,10 @@ declare_affixes avx_dqu extends avx_dqa
 declare_affixes avx_dq
   | /-- 32-bit doubleword elements. -/                                    "d"
   | /-- 64-bit quadword elements. -/                                      "q"
+
+declare_affixes avx_wd
+  | /-- 16-bit word elements. -/                                          "w"
+  | /-- 32-bit doubleword elements. -/                                    "d"
 
 declare_affixes avx_wdq extends avx_dq
   | /-- 16-bit word elements. -/                                          "w"
@@ -440,6 +447,10 @@ syntax &"vextracti128" : x64_avx_imm_op
 syntax &"vpermq" : x64_avx_imm_op
 /-- Permute double-precision values within each 256-bit block. -/
 syntax &"vpermpd" : x64_avx_imm_op
+/-- Shuffle packed doublewords, within each 16-byte block. -/
+syntax &"vpshufd" : x64_avx_imm_op
+/-- Shift right logical by bytes, within each 16-byte block. -/
+syntax &"vpsrldq" : x64_avx_imm_op
 
 /-- Lane-suffixed SSE 2-operand vector instruction mnemonics (`src, dst`). -/
 declare_syntax_cat x64_avx_lane_op (behavior := both)
@@ -482,6 +493,22 @@ syntax_affixed (suffixes := avx_bwdq) "vpminu" : x64_avx3_lane_op
 syntax_affixed (suffixes := avx_pack) "vpackss" : x64_avx3_lane_op
 /-- Pack signed integers into narrower ones with unsigned saturation, within each 16-byte block. -/
 syntax_affixed (suffixes := avx_pack) "vpackus" : x64_avx3_lane_op
+/-- Unpack and interleave the low-order floating-point values of the two sources, within each 16-byte
+    block. -/
+syntax_affixed (suffixes := avx_ps_pd) "vunpckl" : x64_avx3_lane_op
+/-- Unpack and interleave the high-order floating-point values of the two sources, within each 16-byte
+    block. -/
+syntax_affixed (suffixes := avx_ps_pd) "vunpckh" : x64_avx3_lane_op
+
+/-- Lane-suffixed AVX 3-operand vector instruction mnemonics taking an 8-bit immediate
+    (`$imm, src2, src1, dst`). -/
+declare_syntax_cat x64_avx3_lane_imm_op (behavior := both)
+/-- Blend packed integers from two sources, by the bits of the immediate. -/
+syntax_affixed (suffixes := avx_wd) "vpblend" : x64_avx3_lane_imm_op
+/-- Blend packed floating-point values from two sources, by the bits of the immediate. -/
+syntax_affixed (suffixes := avx_ps_pd) "vblend" : x64_avx3_lane_imm_op
+/-- Shuffle packed floating-point values from two sources, within each 16-byte block. -/
+syntax_affixed (suffixes := avx_ps_pd) "vshuf" : x64_avx3_lane_imm_op
 
 /-- Lane-suffixed AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_lane_imm_op (behavior := both)
@@ -518,13 +545,13 @@ syntax &"vpxor" : x64_avx3_op
 syntax &"vpermd" : x64_avx3_op
 /-- Sums of the absolute differences of unsigned bytes, in each quadword. -/
 syntax &"vpsadbw" : x64_avx3_op
+/-- Move the low quadwords of two sources into the low and the high quadword. -/
+syntax &"vmovlhps" : x64_avx3_op
 
 /-- AVX 3-operand vector instruction mnemonics taking an 8-bit immediate (`$imm, src2, src1, dst`). -/
 declare_syntax_cat x64_avx3_imm_op (behavior := both)
 /-- Bitwise ternary logic, from a truth table. -/
 syntax &"vpternlogd" : x64_avx3_imm_op
-/-- Shuffle packed single-precision values from two sources. -/
-syntax &"vshufps" : x64_avx3_imm_op
 /-- Insert 256 bits of packed quadwords into one half of the first source. -/
 syntax &"vinserti64x4" : x64_avx3_imm_op
 /-- Permute the 128-bit halves of two 256-bit sources. -/
@@ -583,6 +610,8 @@ syntax &"vperm2f128" : x64_avx3_imm_op
 syntax &"vinsertf128" : x64_avx3_imm_op
 /-- Insert 128 bits of packed integer values into one half of the first source. -/
 syntax &"vinserti128" : x64_avx3_imm_op
+/-- Packed align right, within each 16-byte block of the first source above the second. -/
+syntax &"vpalignr" : x64_avx3_imm_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -776,6 +805,7 @@ syntax withPosition(&"vmovlps" ppSpace lineEq x64_avx_reg ", " lineEq x64_mem) :
 syntax withPosition(x64_vmovmsk_op ppSpace lineEq x64_avx_reg ", " lineEq x64_reg) : x64_instr
 syntax withPosition(x64_avx_ext_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_avx_broadcast_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
+syntax withPosition(x64_avx3_lane_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

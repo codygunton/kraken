@@ -53,8 +53,18 @@ open Lean Meta Kraken.X64.Parser
   "vpsllq ymm10, ymm9, OFFSET L"
 #guard (AvxOperation.vpternlogd (w := .W512) (.avx (.zmm .mm13)) (.avx (.zmm .mm12)) (.avx (.zmm .mm11))
   (.label "L")).toStr == "vpternlogd zmm13, zmm12, zmm11, OFFSET L"
-#guard (AvxOperation.vshufps (w := .W512) (.avx (.zmm .mm7)) (.avx (.zmm .mm6)) (.avx (.zmm .mm5))
+#guard (AvxOperation.vshufp .W32 (w := .W512) (.avx (.zmm .mm7)) (.avx (.zmm .mm6)) (.avx (.zmm .mm5))
   (.label "L")).toStr == "vshufps zmm7, zmm6, zmm5, OFFSET L"
+#guard (AvxOperation.vshufp .W64 (w := .W128) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm0))
+  (.int64 1)).toStr == "vshufpd xmm2, xmm1, xmm0, 1"
+#guard (AvxOperation.vblendp .W32 (w := .W256) (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1))
+  (.int64 1)).toStr == "vblendps ymm3, ymm2, ymm1, 1"
+#guard (AvxOperation.vunpcklp .W64 (w := .W256) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)) (.avx (.ymm .mm0))).toStr ==
+  "vunpcklpd ymm2, ymm1, ymm0"
+#guard (AvxOperation.vunpckhp .W32 (w := .W128) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm0))).toStr ==
+  "vunpckhps xmm2, xmm1, xmm0"
+#guard (AvxOperation.vmovlhps (w := .W128) (.avx (.xmm .mm2)) (.avx (.xmm .mm1)) (.avx (.xmm .mm0))).toStr ==
+  "vmovlhps xmm2, xmm1, xmm0"
 #guard (AvxOperation.vinserti64x4 (w := .W512) (.avx (.zmm .mm16)) (.avx (.zmm .mm15)) (.avx (.ymm .mm14))
   (.label "L")).toStr == "vinserti64x4 zmm16, zmm15, ymm14, OFFSET L"
 #guard (AvxOperation.vpclmulqdq (w := .W256) (.avx (.ymm .mm7)) (.avx (.ymm .mm6)) (.avx (.ymm .mm5))
@@ -105,7 +115,11 @@ run_meta do
     ("vextractf128 $L, %ymm2, %xmm3", "vextractf128 xmm3, ymm2, OFFSET L"),
     ("vperm2f128 $L, %ymm1, %ymm2, %ymm3", "vperm2f128 ymm3, ymm2, ymm1, OFFSET L"),
     ("vpermq $L, %ymm1, %ymm2", "vpermq ymm2, ymm1, OFFSET L"),
-    ("vpermpd $L, %ymm1, %ymm2", "vpermpd ymm2, ymm1, OFFSET L")
+    ("vpermpd $L, %ymm1, %ymm2", "vpermpd ymm2, ymm1, OFFSET L"),
+    ("vshufpd $L, %xmm5, %xmm6, %xmm7", "vshufpd xmm7, xmm6, xmm5, OFFSET L"),
+    ("vpblendd $L, %ymm5, %ymm6, %ymm7", "vpblendd ymm7, ymm6, ymm5, OFFSET L"),
+    ("vpalignr $L, %xmm5, %xmm6, %xmm7", "vpalignr xmm7, xmm6, xmm5, OFFSET L"),
+    ("vpsrldq $L, %ymm5, %ymm6", "vpsrldq ymm6, ymm5, OFFSET L")
   ]
   for (att, expected) in cases do
     let got ← toIntel att

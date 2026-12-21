@@ -172,6 +172,13 @@ def corpus : List String := [
   "vinsertf128 $0, %xmm1, %ymm2, %ymm3", "vinsertf128 $1, 16(%rsp), %ymm2, %ymm3",
   "vextracti128 $1, %ymm2, %xmm3", "vextracti128 $0, %ymm2, 16(%rsp)",
   "vextractf128 $1, %ymm2, %xmm3", "vextractf128 $0, %ymm2, 16(%rsp)",
+  "vpshufd $0x1b, %ymm1, %ymm2", "vpshufd $1, (%r15,%r14,1), %xmm4", "vpalignr $8, %xmm1, %xmm2, %xmm3",
+  "vpalignr $4, (%rax), %ymm2, %ymm3", "vpsrldq $8, %ymm1, %ymm2", "vpsrldq $4, %xmm1, %xmm2",
+  "vpblendd $0xf0, %ymm1, %ymm2, %ymm3", "vpblendd $3, sym(%rip), %ymm2, %ymm3",
+  "vpblendw $0x0f, %xmm1, %xmm2, %xmm3", "vblendps $1, 16(%rsp), %xmm2, %xmm3",
+  "vblendpd $5, %ymm1, %ymm2, %ymm3", "vshufpd $1, %xmm1, %xmm1, %xmm2", "vshufpd $0xa, (%rax), %ymm2, %ymm3",
+  "vunpcklps %xmm2, %xmm0, %xmm0", "vunpckhps (%rax), %ymm1, %ymm2", "vunpcklpd -8(%r9), %xmm1, %xmm1",
+  "vunpckhpd %ymm0, %ymm1, %ymm2", "vmovlhps %xmm0, %xmm1, %xmm2",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",
   ".long sym", "a:\nb:\n  .long b-a", ".long -1",
