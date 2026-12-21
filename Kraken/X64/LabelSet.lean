@@ -53,7 +53,7 @@ def Operation.usedLabels {w} : Operation w → List Label
   | .shld d _ c | .shrd d _ c => d.usedLabels ++ c.usedLabels
   | .jcc _ l | .jrcxz l | .loop _ l => [l]
   | .jmp t | .call t => t.usedLabels
-  | .movs _ | .stos _ | .bswap _ | .cld | .std | .ret | .nop => []
+  | .movs _ | .stos _ | .bswap _ | .cbw | .cld | .std | .ret | .nop => []
 
 def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .movups d m | .vmovups d m | .movaps d m | .vmovaps d m | .vmovdqa d m | .subps d m | .addps d m | .movdqu d m
@@ -65,7 +65,8 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
     d.usedLabels ++ m.usedLabels ++ i.usedLabels
   | .vpadd _ d m₁ m₂ | .vpshufb d m₁ m₂ | .vpermi2 _ d m₁ m₂
   | .vpand d m₁ m₂ | .vpandn d m₁ m₂ | .vpor d m₁ m₂ | .vpxor d m₁ m₂
-  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ =>
+  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂
+  | .vsubpd d m₁ m₂ | .vpmuludq d m₁ m₂ | .vpmull _ d m₁ m₂ | .vblendvp _ d m₁ m₂ _ =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels
   | .vpternlogd d m₁ m₂ i | .vshufps d m₁ m₂ i | .vinserti64x4 d m₁ m₂ i | .vperm2i128 d m₁ m₂ i =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels ++ i.usedLabels
@@ -74,6 +75,10 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vmovIn _ _ m => m.usedLabels
   | .vmovOut _ d _ => d.usedLabels
   | .vmovq _ _ | .vzeroupper => []
+  | .vaddsd _ _ m | .vsubsd _ _ m | .vmulsd _ _ m | .vdivsd _ _ m | .vucomisd _ m
+  | .vcvttsd2si _ _ m => m.usedLabels
+  | .vroundsd _ _ m i => m.usedLabels ++ i.usedLabels
+  | .vphminposuw d m => d.usedLabels ++ m.usedLabels
 
 def Instr.usedLabels : Instr → List Label
   | .regular _ _ op => op.usedLabels

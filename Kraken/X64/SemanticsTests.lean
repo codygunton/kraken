@@ -453,3 +453,71 @@ private def hasBitTestFlags (i : Instr) (st : MachineData) (cf zf : Bool) : Bool
   let .ok st := (retW wrapping.dmem).run 0 | return false
   return rAddr == 0x2004 && dmem' == s.dmem && wAddr == 0x2004 && v == 1#32 &&
     st.data.dmem == wrapping.dmem && !st.data.status.cf
+
+/-! `cbtw`, `cwtl`, and `cltq` sign-extend the low half of `ax`, `eax`, or `rax` into it; `cwtl`
+    clears the upper half of `rax`, and `cbtw` keeps the bits above `ax`. -/
+
+private def runCbw (w : Width) (rax : UInt64) : Option UInt64 :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  match (Operation.cbw (w := w)).interp ⟨0, 1⟩ { s with regs := { rax } } (fun s => .done ⟨s, 1⟩)
+      (fun _ _ => .unimplemented "jump") with
+  | .done st => some st.data.regs.rax
+  | _ => none
+
+#guard runCbw .W64 0x12345678_80000000 == some 0xffffffff_80000000
+#guard runCbw .W32 0xaaaaaaaa_12348001 == some 0x00000000_ffff8001
+#guard runCbw .W16 0xaaaaaaaa_bbbbcc7f == some 0xaaaaaaaa_bbbb007f
+
+/-! Scalar binary64 memory operands load 8 unaligned bytes (`m64`), not 16. -/
+
+#guard accessChecks (runAvx (w := .W128) (.vaddsd (.xmm .mm0) (.xmm .mm1) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+#guard accessChecks (runAvx (w := .W128) (.vroundsd (.xmm .mm0) (.xmm .mm1) at0x1010 (.int64 0))) ==
+  some ([(0x1010, 0x1018)], [])
+#guard accessChecks (runAvx (w := .W128) (.vucomisd (.xmm .mm0) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+#guard accessChecks (runAvx (w := .W128) (.vcvttsd2si .W64 (.low .rax .W64) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+
+/-! `vroundsd` rounds to nearest even, down, up, or toward zero, keeps the sign of a zero result, and
+    quiets a NaN. -/
+
+#guard [0, 1, 2, 3].map (sseRoundSd · 0x4004000000000000#64) ==  -- 2.5
+  [0x4000000000000000#64, 0x4000000000000000#64, 0x4008000000000000#64, 0x4000000000000000#64]
+#guard [0, 1, 2, 3].map (sseRoundSd · 0xc004000000000000#64) ==  -- -2.5
+  [0xc000000000000000#64, 0xc008000000000000#64, 0xc000000000000000#64, 0xc000000000000000#64]
+#guard sseRoundSd 0 0x400c000000000000#64 == 0x4010000000000000#64  -- 3.5 to 4.0
+#guard sseRoundSd 2 0xbfd0000000000000#64 == 0x8000000000000000#64  -- -0.25 up to -0.0
+#guard sseRoundSd 0 0x7ff0000000000001#64 == 0x7ff8000000000001#64
+
+/-! `vcvttsd2si` truncates toward zero, and gives the integer indefinite for a NaN. `vucomisd` sets
+    only `cf` for less than. -/
+
+#guard sseCvtTsd2Si .W64 0xc00e000000000000#64 == 0xfffffffffffffffd#64  -- -3.75
+#guard sseCvtTsd2Si .W32 0x7ff8000000000001#64 == 0x80000000#32
+#guard sseUcomisdFlags 0x3ff0000000000000#64 0x4000000000000000#64 == ⟨true, false, false, false, false, false⟩
+
+/-! `vphminposuw` gives the least word and the least index holding it, and `vblendvpd` picks each
+    quadword by the top bit of the mask's. -/
+
+#guard BitVec.minPosWords 0x0004_ffff_0008_0007_0003_0009_0003_0005#128 == 0x10003#128
+#guard BitVec.blendVariable 64 0x1111111111111111_2222222222222222#128 0x3333333333333333_4444444444444444#128
+    0x8000000000000000_7fffffffffffffff#128 == 0x3333333333333333_2222222222222222#128
+
+/-! `vpmuludq` multiplies the low unsigned doubleword of each quadword, and a VEX.128 form zeroes the
+    bits above. -/
+
+private def avxResult {w} (st : MachineData) (op : AvxOperation w) (r : AvxReg .W512) : Option (BitVec 512) :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  match op.interp ⟨0, 1⟩ st (fun s => .done ⟨s, 1⟩) with
+  | .done st => some (st.data.zmms.get r)
+  | _ => none
+
+#guard
+  let zmms := ((({} : RegZmms).set (.zmm .mm0) (BitVec.allOnes 512)).set (.xmm .mm1)
+    0x00000005_ffffffff_00000007_80000000#128).set (.xmm .mm2) 0x00000000_00000003_00000000_00000002#128
+  let st : MachineData := { zmms }
+  avxResult st (w := .W128) (.vpmuludq (.avx (.xmm .mm0)) (.avx (.xmm .mm1)) (.avx (.xmm .mm2))) (.zmm .mm0) ==
+    some ((0x00000002_fffffffd_00000001_00000000#128).zeroExtend 512)

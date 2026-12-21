@@ -88,6 +88,7 @@ def operation {w} (aw : Width) (op : Operation w) : String :=
   | .stos rep => s!"{stringPrefix aw rep}stos{s}"
   | .setcc cc d => s!"set{cc} {rm aw d}"
   | .cmovcc cc d x => s!"cmov{cc} {rm aw x}, {reg d}"
+  | .cbw => match w with | .W8 => "cntb" | .W16 => "cbtw" | .W32 => "cwtl" | .W64 => "cltq"
   | .lea d a => s!"lea {addr aw a}, {reg d}"
   | .add d x => two "add" (operand aw x) (rm aw d)
   | .adc d x => two "adc" (operand aw x) (rm aw d)
@@ -199,6 +200,19 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vpunpckl n d a b => s!"vpunpckl{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vpunpckh n d a b => s!"vpunpckh{unpackSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vperm2i128 d a b i => s!"vperm2i128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vaddsd d a b => s!"vaddsd {avxRm aw b}, {avxReg a}, {avxReg d}"
+  | .vsubsd d a b => s!"vsubsd {avxRm aw b}, {avxReg a}, {avxReg d}"
+  | .vmulsd d a b => s!"vmulsd {avxRm aw b}, {avxReg a}, {avxReg d}"
+  | .vdivsd d a b => s!"vdivsd {avxRm aw b}, {avxReg a}, {avxReg d}"
+  | .vroundsd d a b i => s!"vroundsd ${const i}, {avxRm aw b}, {avxReg a}, {avxReg d}"
+  | .vucomisd a b => s!"vucomisd {avxRm aw b}, {avxReg a}"
+  | .vcvttsd2si _ d a => s!"vcvttsd2si {avxRm aw a}, {reg d}"
+  | .vsubpd d a b => s!"vsubpd {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmuludq d a b => s!"vpmuludq {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmull n d a b => s!"vpmull{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vblendvp n d a b m =>
+    s!"vblendv{floatSuffix n} {avxReg m}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vphminposuw d x => two "vphminposuw" d x
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

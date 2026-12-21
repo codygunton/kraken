@@ -196,6 +196,9 @@ inductive Operation (w : Width)
   | pop  (_ : Dst w)
   | setcc (_ : CondCode) (_ : Dst w) -- {_ : w = .W8}
   | cmovcc (_ : CondCode) (_ : Reg w) (src : RegOrMem w)
+  -- `cbw`, `cwde` or `cdqe` (AT&T `cbtw`, `cwtl`, `cltq`): sign-extend the low half of the
+  -- accumulator to its `w` bits
+  | cbw
   -- String moves and stores, once or with a `rep` prefix
   | movs (rep : Bool)
   | stos (rep : Bool)
@@ -265,7 +268,8 @@ inductive Operation (w : Width)
 
 -- The non-v* variants take SSE registers only.
 -- Unless noted otherwise, a leading `n : Width` is the width of the packed lanes, which the mnemonic
--- spells as a `b`, `w`, `d` or `q` suffix (`bw`, `wd`, `dq` or `qdq` for the unpack operations).
+-- spells as a `b`, `w`, `d` or `q` suffix (`bw`, `wd`, `dq` or `qdq` for the unpack operations, and
+-- `ps` or `pd` for the floating-point operations).
 -- TODO: AVX512 extensions (write-masking, ...)
 inductive AvxOperation (w : AvxWidth)
   | movups (_ : AvxDst w) (src : AvxRegOrMem w)
@@ -323,6 +327,21 @@ inductive AvxOperation (w : AvxWidth)
   | vpunpckl (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpunpckh (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vperm2i128 (_ : AvxDst .W256) (src1 src2 : AvxRegOrMem .W256) (imm : ConstExpr)
+  -- AVX scalar binary64 operations, on the low quadword
+  | vaddsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vsubsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vmulsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vdivsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vroundsd (_ : AvxReg w) (src1 : AvxReg w) (src2 : AvxRegOrMem w) (imm : ConstExpr)
+  | vucomisd (src1 : AvxReg w) (src2 : AvxRegOrMem w)
+  | vcvttsd2si (n : Width) (_ : Reg n) (src : AvxRegOrMem w)
+  -- AVX packed binary64 operations
+  | vsubpd (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  -- AVX and AVX2 integer multiplies, variable blends, and horizontal minimum
+  | vpmuludq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpmull (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vblendvp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (mask : AvxReg w)
+  | vphminposuw (_ : AvxDst .W128) (src : AvxRegOrMem .W128)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
