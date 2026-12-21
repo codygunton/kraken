@@ -105,6 +105,7 @@ instance : Gen AddrIndex := ⟨gen_ctors% AddrIndex⟩
 -- A string instruction whose pointers leave the stack mapping faults, and the candidate is dropped.
 instance : Gen Bool := ⟨pick #[true, false]⟩
 instance : Gen Int64 := ⟨genInt64 #[3, 8, 16, 32, 64]⟩
+instance : Gen UInt8 := ⟨UInt8.ofNat <$> nextNat 256⟩
 -- Code addresses differ between Kraken's layout and the hardware binary, so no labels, nor
 -- `after_current_instruction`, nor rip-relative addressing.
 instance : Gen ConstExpr := ⟨.int64 <$> gen⟩

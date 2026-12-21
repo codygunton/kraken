@@ -127,3 +127,119 @@ theorem List.At_append {w} (bs1 bs2 : List UInt8) (a : BitVec w)
       rw [BitVec.toNat_sub_of_le h_le]
       rw [BitVec.toNat_ofNat, Nat.mod_eq_of_lt (by omega)]
     simp only [h_bs1, Option.or_none, h_idx]
+
+/-! ## Load after store
+
+A store writes the bytes a load at the same address and width reads back, a
+second store at that address and width replaces the first, and a store of the
+bytes already there changes nothing. Together they say what a stack slot does
+across a push and the pop that undoes it. -/
+
+private theorem List.mapM_loop_id_some {α : Type} (xs : List α) (acc : List α) :
+    List.mapM.loop id (xs.map some) acc = some (acc.reverse ++ xs) := by
+  induction xs generalizing acc with
+  | nil => simp [List.mapM.loop]
+  | cons x xs ih => simp [List.mapM.loop, ih (x :: acc)]
+
+theorem List.allSome_map_some {α : Type} (l : List α) : List.allSome (l.map some) = some l := by
+  dsimp [List.allSome, List.mapM]
+  rw [List.mapM_loop_id_some l []]
+  simp
+
+/-- A list of options that reads as `some xs` is `xs` under `some`. -/
+theorem List.allSome_eq_map_some {α : Type} :
+    ∀ {l : List (Option α)} {xs : List α}, l.allSome = some xs → l = xs.map some := by
+  intro l
+  induction l with
+  | nil => intro xs h; simp [List.allSome] at h; simp [← h]
+  | cons o l ih =>
+    intro xs h
+    cases o with
+    | none => simp [List.allSome] at h
+    | some a =>
+      simp only [List.allSome, List.mapM_cons, id, Option.bind_some] at h
+      cases hl : (l.mapM id) with
+      | none => rw [hl] at h; exact absurd h (by simp)
+      | some ys =>
+        rw [hl] at h
+        obtain rfl : xs = a :: ys := (Option.some.inj h).symm
+        simp [ih hl]
+
+theorem List.map_range_getElem? {α : Type} (l : List α) :
+    (List.range l.length).map (fun i => l[i]?) = l.map some := by
+  apply List.ext_getElem
+  · simp
+  · intro n h1 h2
+    simp only [List.length_map, List.length_range] at h1
+    simp [List.getElem_map, h1]
+
+/-- A load reads back the bytes the store at that address wrote. -/
+theorem Mem.loadBytes_storeBytes {w} (m : Mem w) (a : BitVec w) (bs : List UInt8)
+    (hw : bs.length ≤ 2 ^ w) :
+    (m.storeBytes a bs).loadBytes a bs.length = some bs := by
+  have hget : ∀ i, i < bs.length →
+      (m.storeBytes a bs).get? (a + .ofNat w i) = bs[i]? := by
+    intro i hi
+    have hlt : i < 2 ^ w := Nat.lt_of_lt_of_le hi hw
+    have hbs : (bs.At a).get? (a + .ofNat w i) = bs[i]? := get?_At_idx bs a i hlt hw
+    rw [Mem.storeBytes, get?_eq_getElem?, ExtHashMap.union_eq, ExtHashMap.getElem?_union,
+      ← get?_eq_getElem?, hbs, List.getElem?_eq_getElem hi]
+    rfl
+  rw [Mem.loadBytes, show (List.range bs.length).map
+      (fun i => (m.storeBytes a bs).get? (a + .ofNat w i))
+    = (List.range bs.length).map (fun i => bs[i]?) from
+      List.map_congr_left (fun i hi => hget i (List.mem_range.mp hi)),
+    List.map_range_getElem?, List.allSome_map_some]
+
+/-- A load reads back the value the store at that address and width wrote,
+narrowed to that width. -/
+theorem Mem.loadInt_storeInt {w} (m : Mem w) (a : BitVec w) (n : Nat) (v : Int)
+    (hw : n ≤ 2 ^ w) :
+    (m.storeInt a n v).loadInt a n = some (Int.ofBytes (Int.toBytes n v)) := by
+  have hlen : (Int.toBytes n v).length = n := Int.toBytes_length n v
+  have hbytes := Mem.loadBytes_storeBytes m a (Int.toBytes n v) (by omega)
+  rw [hlen] at hbytes
+  rw [Mem.storeInt, Mem.loadInt, hbytes]
+  rfl
+
+
+/-- A load of one byte reads the map at the address. -/
+theorem Mem.loadInt_one {w} (m : Mem w) (a : BitVec w) :
+    m.loadInt a 1 = (m.get? a).map (fun b => (b.toNat : Int)) := by
+  simp only [Mem.loadInt, Mem.loadBytes, List.range_one, List.map_cons, List.map_nil,
+    BitVec.ofNat_eq_ofNat, BitVec.add_zero, List.allSome, List.mapM_cons, List.mapM_nil, id]
+  cases m.get? a <;> simp [Int.ofBytes]
+
+/-- A store of one byte writes the map at the address. -/
+theorem Mem.get?_storeInt_one {w} (m : Mem w) (a b : BitVec w) (v : Int) :
+    (m.storeInt a 1 v).get? b = if b = a then some (v.take 8).toNat.toUInt8 else m.get? b := by
+  rw [Mem.storeInt, Mem.storeBytes, get?_eq_getElem?, ExtHashMap.union_eq,
+    ExtHashMap.getElem?_union]
+  have hAt : ((Int.toBytes 1 v).At a)[b]? = if b = a then some (v.take 8).toNat.toUInt8 else none := by
+    rw [← get?_eq_getElem?]
+    simp only [Int.toBytes, List.At, List.mapIdx_cons, List.mapIdx_nil, BitVec.ofNat_eq_ofNat,
+      BitVec.add_zero]
+    by_cases h : b = a
+    · subst h; simp
+    · simp [h, Ne.symm h]
+  rw [hAt]
+  by_cases h : b = a <;> simp [h, ← get?_eq_getElem?]
+
+/-- A load reads only the bytes it covers. -/
+theorem Mem.loadInt_congr {w} {m m' : Mem w} {a : BitVec w} {n : Nat}
+    (h : ∀ i < n, m.get? (a + .ofNat w i) = m'.get? (a + .ofNat w i)) :
+    m.loadInt a n = m'.loadInt a n := by
+  simp only [Mem.loadInt, Mem.loadBytes]
+  rw [List.map_congr_left (fun i hi => h i (List.mem_range.mp hi))]
+
+/-- A byte outside a store keeps its value. -/
+theorem Mem.get?_storeInt_of_ne {w} (m : Mem w) (a b : BitVec w) (n : Nat) (v : Int)
+    (h : ∀ i < n, b ≠ a + .ofNat w i) : (m.storeInt a n v).get? b = m.get? b := by
+  rw [Mem.storeInt, Mem.storeBytes, get?_eq_getElem?, ExtHashMap.union_eq,
+    ExtHashMap.getElem?_union]
+  have hnot : b ∉ (Int.toBytes n v).At a := by
+    rw [mem_At_iff, Int.toBytes_length]
+    rintro ⟨i, hi, rfl⟩
+    exact h i hi rfl
+  rw [ExtHashMap.getElem?_eq_none hnot, ← get?_eq_getElem?]
+  rfl

@@ -71,13 +71,19 @@ structure Reg64s where
   r15 : UInt64 := 0
   deriving Repr, BEq, DecidableEq, Hashable, Hashable, Lean.ToExpr
 
-@[kstep] def Reg64s.get64 (s : Reg64s) (r : Reg64) : Width.W64.type := UInt64.toBitVec (match r with
+/-- The register file's own width is the literal 64: stating it as `BitVec 64`
+makes every consumer store the literal as the width index, the one spelling
+`grind`'s congruence and `bv_decide` read syntactically. `Width.W64.type` is
+definitionally the same type; an index spelled through it depends on which
+reduction path the elaborator took (`Width.W64.bits`, a stranded `bits` match,
+or `64`), and syntactically distinct spellings of one index split atoms. -/
+@[kstep] def Reg64s.get64 (s : Reg64s) (r : Reg64) : BitVec 64 := UInt64.toBitVec (match r with
   | .rax => s.rax | .rbx => s.rbx | .rcx => s.rcx | .rdx => s.rdx
   | .rsi => s.rsi | .rdi => s.rdi | .rsp => s.rsp | .rbp => s.rbp
   | .r8  => s.r8  | .r9  => s.r9  | .r10 => s.r10 | .r11 => s.r11
   | .r12 => s.r12 | .r13 => s.r13 | .r14 => s.r14 | .r15 => s.r15)
 
-@[kstep] def Reg64s.set64 (regs : Reg64s) (r : Reg64) (v : Width.W64.type) : Reg64s :=
+@[kstep] def Reg64s.set64 (regs : Reg64s) (r : Reg64) (v : BitVec 64) : Reg64s :=
   let  v := UInt64.ofBitVec v
   match r with
   | .rax => { regs with rax := v } | .rbx => { regs with rbx := v }
@@ -208,6 +214,29 @@ def sseBinOp (op : Float32 → Float32 → Float32) (a b : BitVec 32) : BitVec 3
   else if b.toFloat32.isNaN then b ||| 0x400000#32
   else let r := op a.toFloat32 b.toFloat32; if r.isNaN then 0xffc00000#32 else r.toBitVec
 
+def sseTernOp (op : Float32 → Float32 → Float32 → Float32) (a b c : BitVec 32) : BitVec 32 :=
+  if a.toFloat32.isNaN then a ||| 0x400000#32
+  else if b.toFloat32.isNaN then b ||| 0x400000#32
+  else if c.toFloat32.isNaN then c ||| 0x400000#32
+  else let r := op a.toFloat32 b.toFloat32 c.toFloat32
+    if r.isNaN then 0xffc00000#32 else r.toBitVec
+
+def BitVec.packedTernOp {w : Nat} (c : Nat) (op : BitVec c → BitVec c → BitVec c → BitVec c)
+    (a b d : BitVec w) : BitVec w :=
+  if _ : c = 0 ∨ w < c then
+    a
+  else
+    let res_low := op (a.take c) (b.take c) (d.take c)
+    let res_high := BitVec.packedTernOp c op (a.drop c) (b.drop c) (d.drop c)
+    (BitVec.append res_high res_low).setWidth _
+termination_by w
+decreasing_by omega
+
+def BitVec.shufps128 (imm : UInt8) (a b : BitVec 128) : BitVec 128 :=
+  let pick (x : BitVec 128) (k : Nat) : BitVec 32 :=
+    x.extractLsb' (32 * ((imm.toNat >>> k) % 4)) 32
+  pick b 6 ++ pick b 4 ++ pick a 2 ++ pick a 0
+
 structure StatusFlags where
   cf : Bool
   pf : Bool
@@ -217,6 +246,42 @@ structure StatusFlags where
   of : Bool
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
 
+@[grind =, vcgen_simp] theorem Mem.loadInt_storeInt_8 (m : DataMem) (a : BitVec 64) (v : Int) :
+    (m.storeInt a 1 v).loadInt a 1 = some (Int.ofBytes (Int.toBytes 1 v)) :=
+  Mem.loadInt_storeInt m a 1 v (by decide)
+
+@[vcgen_simp] theorem BitVec.ofInt_ofBytes_toBytes_8 (v : Int) :
+    BitVec.ofInt 8 (Int.ofBytes (Int.toBytes 1 v)) = BitVec.ofInt 8 v :=
+  BitVec.ofInt_ofBytes_toBytes 8 1 rfl v
+
+@[grind =, vcgen_simp] theorem Mem.loadInt_storeInt_16 (m : DataMem) (a : BitVec 64) (v : Int) :
+    (m.storeInt a 2 v).loadInt a 2 = some (Int.ofBytes (Int.toBytes 2 v)) :=
+  Mem.loadInt_storeInt m a 2 v (by decide)
+
+@[vcgen_simp] theorem BitVec.ofInt_ofBytes_toBytes_16 (v : Int) :
+    BitVec.ofInt 16 (Int.ofBytes (Int.toBytes 2 v)) = BitVec.ofInt 16 v :=
+  BitVec.ofInt_ofBytes_toBytes 16 2 rfl v
+
+@[grind =, vcgen_simp] theorem Mem.loadInt_storeInt_32 (m : DataMem) (a : BitVec 64) (v : Int) :
+    (m.storeInt a 4 v).loadInt a 4 = some (Int.ofBytes (Int.toBytes 4 v)) :=
+  Mem.loadInt_storeInt m a 4 v (by decide)
+
+@[vcgen_simp] theorem BitVec.ofInt_ofBytes_toBytes_32 (v : Int) :
+    BitVec.ofInt 32 (Int.ofBytes (Int.toBytes 4 v)) = BitVec.ofInt 32 v :=
+  BitVec.ofInt_ofBytes_toBytes 32 4 rfl v
+
+@[grind =, vcgen_simp] theorem Mem.loadInt_storeInt_64 (m : DataMem) (a : BitVec 64) (v : Int) :
+    (m.storeInt a 8 v).loadInt a 8 = some (Int.ofBytes (Int.toBytes 8 v)) :=
+  Mem.loadInt_storeInt m a 8 v (by decide)
+
+@[vcgen_simp] theorem BitVec.ofInt_ofBytes_toBytes_64 (v : Int) :
+    BitVec.ofInt 64 (Int.ofBytes (Int.toBytes 8 v)) = BitVec.ofInt 64 v :=
+  BitVec.ofInt_ofBytes_toBytes 64 8 rfl v
+
+grind_pattern BitVec.ofInt_ofBytes_toBytes_8 => Option.get! (some (Int.ofBytes (Int.toBytes 1 v)))
+grind_pattern BitVec.ofInt_ofBytes_toBytes_16 => Option.get! (some (Int.ofBytes (Int.toBytes 2 v)))
+grind_pattern BitVec.ofInt_ofBytes_toBytes_32 => Option.get! (some (Int.ofBytes (Int.toBytes 4 v)))
+grind_pattern BitVec.ofInt_ofBytes_toBytes_64 => Option.get! (some (Int.ofBytes (Int.toBytes 8 v)))
 structure MachineData where -- does not include code or program position
   regs : Reg64s := {}
   zmms : RegZmms := {}
@@ -481,7 +546,9 @@ set_option maxHeartbeats 1000000
   | .push src =>
     src.interp s p (fun v s =>
     let rsp := s.regs.get64 .rsp - w.bytesv
-    { s with regs := s.regs.set64 .rsp rsp }.store rsp v next)
+    -- The store precedes the rsp commit, so a faulting push leaves rsp at its
+    -- original value, as a restartable fault requires.
+    s.store rsp v (fun s => next { s with regs := s.regs.set64 .rsp rsp }))
   | .pop dst =>
     let rsp := s.regs.get64 .rsp
     s.load rsp w (fun val s =>
@@ -1151,12 +1218,12 @@ def Instr.interp [Labels]
 
 def Directives.interp [Labels]
   (ds : List (Kraken.Sized Directive)) (s : MachineData) (pc : Int64)
-  (ret : Int64 → MachineData → Effects) : Effects :=
+  (ret : Int64 → MachineData → Effects) (jmp : Int64 → MachineData → Effects := ret) : Effects :=
   match ds with
   | [] => ret pc s
   | {directive, size := sz} :: ds =>
-    directive.interp s (.mk pc (pc+.ofNat sz)) (jmp:=ret) (next := (fun s =>
-    interp ds s (pc+.ofNat sz) ret))
+    directive.interp s (.mk pc (pc+.ofNat sz)) (jmp:=jmp) (next := (fun s =>
+    interp ds s (pc+.ofNat sz) ret jmp))
 
 open Kraken (Layout WellFormedLayout)
 

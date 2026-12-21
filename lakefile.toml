@@ -6,6 +6,12 @@ requiresModuleSystem = true
 [leanOptions]
 autoImplicit = false
 relaxedAutoImplicit = false
+backward.grind.normalizer = false
+
+[[lean_lib]]
+name = "KrakenTactics"
+precompileModules = true
+globs = ["KrakenTactics.*"]
 
 [[lean_lib]]
 name = "Kraken"

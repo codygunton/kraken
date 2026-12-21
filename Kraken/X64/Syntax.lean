@@ -350,6 +350,48 @@ abbrev Directive := Kraken.Directive Instr ConstExpr
 
 abbrev Program := List Directive
 
+def Directive.label? : Directive → Option Label
+  | .label l => some l
+  | _ => none
+
+/-- The labels of the text, in order. -/
+def Program.labels (p : Program) : List Label := p.filterMap Directive.label?
+
+@[simp, grind =] theorem Program.labels_nil : Program.labels [] = [] := rfl
+
+@[simp, grind =] theorem Program.labels_cons_label (l : Label) (p : Program) :
+    Program.labels (.label l :: p) = l :: Program.labels p := rfl
+
+@[simp, grind =] theorem Program.labels_cons_instr (i : Instr) (p : Program) :
+    Program.labels (.instr i :: p) = Program.labels p := rfl
+
+@[simp, grind =] theorem Program.labels_cons_byteArray (a : ByteArray) (p : Program) :
+    Program.labels (.byteArray a :: p) = Program.labels p := rfl
+
+@[simp, grind =] theorem Program.labels_cons_word (n : Nat) (e : ConstExpr) (p : Program) :
+    Program.labels (.word n e :: p) = Program.labels p := rfl
+
+theorem Program.labels_append (a b : Program) :
+    Program.labels (a ++ b) = Program.labels a ++ Program.labels b :=
+  List.filterMap_append
+
+theorem Program.mem_labels {p : Program} {l : Label} : l ∈ Program.labels p ↔ (@Kraken.Directive.label Instr ConstExpr) l ∈ p := by
+  rw [Program.labels, List.mem_filterMap]
+  constructor
+  · rintro ⟨d, hd, hl⟩
+    cases d <;> simp_all [Directive.label?]
+  · exact fun h => ⟨_, h, rfl⟩
+
+theorem List.Nodup.eq_of_getElem?_label {P : Program} (hnd : (Program.labels P).Nodup) {i j : Nat}
+    {l : Label} (hi : P[i]? = some (.label l)) (hj : P[j]? = some (.label l)) : i = j := by
+  induction P generalizing i j with
+  | nil => simp at hi
+  | cons d P ih =>
+    cases i <;> cases j <;> cases d <;>
+      grind [Program.labels_cons_label, Program.labels_cons_instr, Program.labels_cons_byteArray,
+        Program.labels_cons_word, Program.mem_labels, List.mem_of_getElem?]
+
+
 abbrev Executable := Kraken.Executable Instr ConstExpr
 
 namespace Reg
