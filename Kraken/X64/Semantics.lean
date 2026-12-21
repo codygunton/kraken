@@ -357,6 +357,19 @@ match o with
   | .avx r => ret (s.zmms.get r) s
   | .mem a => s.loadAvx ((a.interp s.regs p).zeroExtend _) w ret checkAlign
 
+/-- The low `bytes` bytes of `o`: of the register, or of memory, without reading past them. -/
+def AvxRegOrMem.interpLow {w} [Labels] [AddressSize]
+  (o : AvxRegOrMem w) (bytes : Nat) (s : MachineData) (p : Std.Rco Int64)
+  (ret : BitVec (8 * bytes) → MachineData → Effects) : Effects :=
+match o with
+  | .avx r => ret ((s.zmms.get r).setWidth _) s
+  | .mem a =>
+    let addr := (a.interp s.regs p).zeroExtend 64
+    require_access require_read_access addr (UInt64.ofNat bytes) (fun _unit =>
+      match Mem.loadInt s.dmem addr bytes with
+      | .some i => ret (.ofInt _ i) s
+      | .none => unimplemented "AVX nonmem load not supported")
+
 @[kstep]
 def MachineData.setReg (s : MachineData) {w} (r : Reg w) (v : w.type) : MachineData :=
   { s with regs := s.regs.set r v }
@@ -1184,6 +1197,39 @@ match i with
     dst.interp s p (fun a s =>
       next { s with status := { cf := ~~~a &&& b == 0, pf := false, af := false,
                                 zf := a &&& b == 0, sf := false, of := false } }))
+  | .vpsub n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth (· - ·) a b) p next))
+  | .vpmaxu n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if x.ult y then y else x) a b) p next))
+  | .vpminu n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if x.ult y then x else y) a b) p next))
+  -- Each quadword is the sum of the absolute differences of its bytes, zero-extended.
+  | .vpsadbw dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp .W64 BitVec.sumAbsDiffBytes a b) p next))
+  | .vpackss n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.pack n.toLaneWidth (BitVec.signedSaturate _) a b) p next))
+  | .vpackus n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.pack n.toLaneWidth (BitVec.unsignedSaturate _) a b) p next))
+  | .vpmovzx n m dst src =>
+    src.interpLow (w.bits / m.bits * n.bytes) s p (fun x s =>
+      next (s.setAvxReg dst (BitVec.extendLanes n m (signed := false) x)))
+  | .vpmovsx n m dst src =>
+    src.interpLow (w.bits / m.bits * n.bytes) s p (fun x s =>
+      next (s.setAvxReg dst (BitVec.extendLanes n m (signed := true) x)))
 
 @[kstep]
 def Instr.interp [Labels]

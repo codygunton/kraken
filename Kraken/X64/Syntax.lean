@@ -354,7 +354,24 @@ inductive AvxOperation (w : AvxWidth)
   | vpcmpgt (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vmovmsk (n : Width) (_ : Reg .W32) (src : AvxReg w)
   | vptest (_ : AvxRegOrMem w) (src : AvxRegOrMem w)
+  -- AVX2 integer arithmetic, widening and narrowing
+  | vpsub (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpmaxu (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpminu (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpsadbw (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  -- `n` is the width of the narrowed lanes.
+  | vpackss (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpackus (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  -- Lanes of `n` bits widened to `m` bits. Only the low lanes of the source are read: a register of
+  -- `sw` bits, or memory.
+  | vpmovzx (n m : Width) {sw : AvxWidth} (_ : AvxReg w) (src : AvxRegOrMem sw)
+  | vpmovsx (n m : Width) {sw : AvxWidth} (_ : AvxReg w) (src : AvxRegOrMem sw)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
+
+/-- The register width the parser gives the source of a widening move from `n` to `m` bits at
+operation width `w`: the narrowest that holds the lanes it reads. -/
+def extSourceWidth (n m : Width) (w : AvxWidth) : AvxWidth :=
+  if w.bits / m.bits * n.bits ≤ 128 then .W128 else .W256
 
 inductive Instr
   | regular (address_size : Width) (operation_size : Width) (operation : Operation operation_size)

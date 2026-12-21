@@ -73,6 +73,9 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vpsllv _ d m₁ m₂ | .vpsrlv _ d m₁ m₂ =>
   | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vandp _ d m₁ m₂ | .vxorp _ d m₁ m₂ =>
   | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂ | .vpcmpeq _ d m₁ m₂ | .vpcmpgt _ d m₁ m₂ =>
+  | .vpunpckl _ d m₁ m₂ | .vpunpckh _ d m₁ m₂
+  | .vpsub _ d m₁ m₂ | .vpmaxu _ d m₁ m₂ | .vpminu _ d m₁ m₂ | .vpsadbw d m₁ m₂
+  | .vpackss _ d m₁ m₂ | .vpackus _ d m₁ m₂ =>
     d.usedLabels ++ m₁.usedLabels ++ m₂.usedLabels
   | .vpternlogd d m₁ m₂ i | .vshufps d m₁ m₂ i | .vinserti64x4 d m₁ m₂ i | .vperm2i128 d m₁ m₂ i
   | .vpclmulqdq d m₁ m₂ i =>
@@ -83,6 +86,7 @@ def AvxOperation.usedLabels {w} : AvxOperation w → List Label
   | .movOut _ d _ | .vmovOut _ d _ => d.usedLabels
   | .vpmaskmovLoad _ _ _ a | .vpmaskmovStore _ a _ _ => a.usedLabels
   | .vmovsLoad _ _ a | .vmovsStore _ a _ | .vmovlpsStore a _ => a.usedLabels
+  | .vpmovzx _ _ _ m | .vpmovsx _ _ _ m => m.usedLabels
   | .vmovIn _ _ m => m.usedLabels
   | .vmovOut _ d _ => d.usedLabels
   | .vmovq _ _ | .vzeroupper | .vmovsMerge _ _ _ _ => []

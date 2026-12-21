@@ -239,6 +239,18 @@ def scalarFpSuffix (n : Width) : String := if n == .W32 then "ss" else "sd"
 def vmovmskName : Width → String
   | .W32 => "vmovmskps" | .W64 => "vmovmskpd" | _ => "vpmovmskb"
 
+/-- The mnemonic suffix of a pack into `n`-bit lanes: the width of a pair of lanes, then the lane width. -/
+def packSuffix (n : Width) : String := if n == .W8 then "wb" else "dw"
+
+/-- A source of which only the low `bytes` bytes are read. -/
+def AvxRegOrMem.toLowStr {w} (rm : AvxRegOrMem w) (bytes : Nat) (addr_w : Width := .W64) : String :=
+  match rm with
+  | .avx r => toString r
+  | .mem a =>
+    let size := match bytes with
+      | 2 => "WORD" | 4 => "DWORD" | 8 => "QWORD" | 16 => "XMMWORD" | _ => "YMMWORD"
+    s!"{size} PTR {a.toStr addr_w}"
+
 /-- The mnemonic suffix of an unpack of `n`-bit lanes: the lane width, then that of a pair of lanes. -/
 def unpackSuffix : Width → String | .W8 => "bw" | .W16 => "wd" | .W32 => "dq" | .W64 => "qdq"
 
@@ -334,6 +346,23 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpcmpgt{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vmovmsk n dst src => s!"{vmovmskName n} {dst}, {src}"
   | .vptest dst src => s!"vptest {dst.toStr addr_w}, {src.toStr addr_w}"
+  | .vpsub n dst a b =>
+    s!"vpsub{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpmaxu n dst a b =>
+    s!"vpmaxu{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpminu n dst a b =>
+    s!"vpminu{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpsadbw dst a b => s!"vpsadbw {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpackss n dst a b =>
+    s!"vpackss{packSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpackus n dst a b =>
+    s!"vpackus{packSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpmovzx n m dst src =>
+    let src := src.toLowStr (w.bytes / m.bytes * n.bytes) addr_w
+    s!"vpmovzx{laneSuffix n}{laneSuffix m} {dst}, {src}"
+  | .vpmovsx n m dst src =>
+    let src := src.toLowStr (w.bytes / m.bytes * n.bytes) addr_w
+    s!"vpmovsx{laneSuffix n}{laneSuffix m} {dst}, {src}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

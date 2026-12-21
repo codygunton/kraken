@@ -955,6 +955,27 @@ private def delabVmovScalarOp (nExpr : Expr) : DelabM (TSyntax `x64_vmov_scalar_
   | some .W64 => `(x64_vmov_scalar_op| vmovsd)
   | _         => failure
 
+/-- The suffix of a pack mnemonic for the width `nExpr` of the narrowed lanes. -/
+private def delabPackSuffix (nExpr : Expr) : DelabM String := do
+  match evalWidth? nExpr with
+  | some .W8  => return "wb"
+  | some .W16 => return "dw"
+  | _         => failure
+
+/-- Delaborate a widening move from lanes of `nExpr` bits to lanes of `mExpr` bits, whose source
+must have the register width the parser gives it. -/
+private def delabAvxExtOp (stem : String) (nExpr mExpr swExpr : Expr) (aw : Width)
+    (w? : Option AvxWidth) : X64DelabM (TSyntax `x64_instr) := do
+  let some w := w? | failure
+  let sfx :=
+    (← delabLaneSuffix nExpr [.W8, .W16, .W32]) ++ (← delabLaneSuffix mExpr [.W16, .W32, .W64])
+  let (some n, some m) := (evalWidth? nExpr, evalWidth? mExpr) | failure
+  unless n.bits < m.bits && evalAvxWidth? swExpr == some (extSourceWidth n m w) do failure
+  let op := mkSuffixed `x64_avx_ext_op stem sfx
+  let dst ← withNaryArg 4 delabAvxReg
+  let src ← withNaryArg 5 (delabAvxRegOrMem aw)
+  `(x64_instr| $op:x64_avx_ext_op $src:x64_avx_operand, $dst:x64_avx_reg)
+
 private def delabVmovGpOp (nExpr : Expr) : DelabM (TSyntax `x64_vmov_gp_op) := do
   match evalWidth? nExpr with
   | some .W32 => `(x64_vmov_gp_op| vmovd)
@@ -1016,6 +1037,17 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     delabAvx3LaneOp "vpcmpeq" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
   | AvxOperation.vpcmpgt _ nExpr _ _ _ =>
     delabAvx3LaneOp "vpcmpgt" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
+  | AvxOperation.vpsub _ nExpr _ _ _ =>
+    delabAvx3LaneOp "vpsub" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
+  | AvxOperation.vpmaxu _ nExpr _ _ _ =>
+    delabAvx3LaneOp "vpmaxu" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
+  | AvxOperation.vpminu _ nExpr _ _ _ =>
+    delabAvx3LaneOp "vpminu" (← delabLaneSuffix nExpr [.W8, .W16, .W32, .W64]) aw
+  | AvxOperation.vpackss _ nExpr _ _ _ => delabAvx3LaneOp "vpackss" (← delabPackSuffix nExpr) aw
+  | AvxOperation.vpackus _ nExpr _ _ _ => delabAvx3LaneOp "vpackus" (← delabPackSuffix nExpr) aw
+  | AvxOperation.vpsadbw _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpsadbw)) aw
+  | AvxOperation.vpmovzx _ nExpr mExpr swExpr _ _ => delabAvxExtOp "vpmovzx" nExpr mExpr swExpr aw w?
+  | AvxOperation.vpmovsx _ nExpr mExpr swExpr _ _ => delabAvxExtOp "vpmovsx" nExpr mExpr swExpr aw w?
   | AvxOperation.vpand    _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpand))    aw
   | AvxOperation.vpandn   _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpandn))   aw
   | AvxOperation.vpor     _ _ _ _ => delabAvx3Op (← `(x64_avx3_op| vpor))     aw
