@@ -400,6 +400,9 @@ syntax &"pandn" : x64_avx_op
 syntax &"por" : x64_avx_op
 /-- Bitwise XOR (SSE2). -/
 syntax &"pxor" : x64_avx_op
+/-- Set ZF if the bitwise AND of the operands is zero, and CF if that of the destination's
+complement and the source is. -/
+syntax &"vptest" : x64_avx_op
 /-- Perform an intermediate calculation for the next four SHA-256 message dwords. -/
 syntax &"sha256msg1" : x64_avx_op
 /-- Perform a final calculation for the next four SHA-256 message dwords. -/
@@ -443,6 +446,10 @@ syntax_affixed (suffixes := avx_wdq) "vpsrlv" : x64_avx3_lane_op
 syntax_affixed (suffixes := avx_fp) "vand" : x64_avx3_lane_op
 /-- Bitwise XOR of packed floating-point values. -/
 syntax_affixed (suffixes := avx_fp) "vxor" : x64_avx3_lane_op
+/-- Compare packed integers for equality. -/
+syntax_affixed (suffixes := avx_bwdq) "vpcmpeq" : x64_avx3_lane_op
+/-- Compare packed signed integers for greater than. -/
+syntax_affixed (suffixes := avx_bwdq) "vpcmpgt" : x64_avx3_lane_op
 
 /-- Lane-suffixed AVX vector instruction mnemonics taking an 8-bit immediate (`$imm, src, dst`). -/
 declare_syntax_cat x64_avx_lane_imm_op (behavior := both)
@@ -511,6 +518,15 @@ declare_syntax_cat x64_vmov_scalar_op (behavior := both)
 syntax &"vmovss" : x64_vmov_scalar_op
 /-- Move a scalar double-precision value. -/
 syntax &"vmovsd" : x64_vmov_scalar_op
+
+/-- Sign mask mnemonics (`src, dst`): the top bit of each lane into a 32-bit register. -/
+declare_syntax_cat x64_vmovmsk_op (behavior := both)
+/-- Byte sign mask. -/
+syntax &"vpmovmskb" : x64_vmovmsk_op
+/-- Single-precision sign mask. -/
+syntax &"vmovmskps" : x64_vmovmsk_op
+/-- Double-precision sign mask. -/
+syntax &"vmovmskpd" : x64_vmovmsk_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -667,6 +683,7 @@ syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_avx_reg ", " lineEq x6
 syntax withPosition(x64_vmov_scalar_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 /-- Store the low two single-precision values (the load form is not supported). -/
 syntax withPosition(&"vmovlps" ppSpace lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
+syntax withPosition(x64_vmovmsk_op ppSpace lineEq x64_avx_reg ", " lineEq x64_reg) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

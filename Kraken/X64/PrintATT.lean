@@ -221,6 +221,10 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vmovlpsStore d x => s!"vmovlps {avxReg x}, {addr aw d}"
   | .vandp n d a b => s!"vand{packedFpSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .vxorp n d a b => s!"vxor{packedFpSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpcmpeq n d a b => s!"vpcmpeq{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpcmpgt n d a b => s!"vpcmpgt{laneSuffix n} {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vmovmsk n d x => s!"{vmovmskName n} {avxReg x}, {reg d}"
+  | .vptest d x => two "vptest" d x
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op

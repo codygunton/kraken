@@ -349,6 +349,11 @@ inductive AvxOperation (w : AvxWidth)
   | vmovlpsStore (_ : AddrExpr) (src : AvxReg w)
   | vandp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vxorp (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  -- AVX2 compares, sign masks and tests
+  | vpcmpeq (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vpcmpgt (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
+  | vmovmsk (n : Width) (_ : Reg .W32) (src : AvxReg w)
+  | vptest (_ : AvxRegOrMem w) (src : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr

@@ -235,6 +235,10 @@ def packedFpSuffix (n : Width) : String := if n == .W32 then "ps" else "pd"
 /-- The mnemonic suffix of a scalar floating-point value of `n` bits. -/
 def scalarFpSuffix (n : Width) : String := if n == .W32 then "ss" else "sd"
 
+/-- The mnemonic of a sign mask of `n`-bit lanes. -/
+def vmovmskName : Width → String
+  | .W32 => "vmovmskps" | .W64 => "vmovmskpd" | _ => "vpmovmskb"
+
 /-- The mnemonic suffix of an unpack of `n`-bit lanes: the lane width, then that of a pair of lanes. -/
 def unpackSuffix : Width → String | .W8 => "bw" | .W16 => "wd" | .W32 => "dq" | .W64 => "qdq"
 
@@ -324,6 +328,12 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vand{packedFpSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vxorp n dst a b =>
     s!"vxor{packedFpSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpcmpeq n dst a b =>
+    s!"vpcmpeq{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpcmpgt n dst a b =>
+    s!"vpcmpgt{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vmovmsk n dst src => s!"{vmovmskName n} {dst}, {src}"
+  | .vptest dst src => s!"vptest {dst.toStr addr_w}, {src.toStr addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

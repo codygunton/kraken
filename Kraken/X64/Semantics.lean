@@ -1167,6 +1167,23 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a ^^^ b) p next))
+  | .vpcmpeq n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if x == y then .allOnes _ else 0) a b) p next))
+  -- Signed: each lane of the first source greater than that of the second.
+  | .vpcmpgt n dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    src1.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x y => if y.slt x then .allOnes _ else 0) a b) p next))
+  | .vmovmsk n dst src => next (s.setReg dst ((s.zmms.get src).signBits n.bits))
+  | .vptest dst src =>
+    src.interp s p (fun b s =>
+    dst.interp s p (fun a s =>
+      next { s with status := { cf := ~~~a &&& b == 0, pf := false, af := false,
+                                zf := a &&& b == 0, sf := false, of := false } }))
 
 @[kstep]
 def Instr.interp [Labels]
