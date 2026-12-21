@@ -811,6 +811,33 @@ set_option maxHeartbeats 1000000
   | .bts dst src => s.bitTest dst src p (some (· ||| ·)) next
   | .btr dst src => s.bitTest dst src p (some (fun a m => a &&& ~~~m)) next
   | .btc dst src => s.bitTest dst src p (some (· ^^^ ·)) next
+  -- Without `lock`: a load, then a store; not atomic.
+  | .xadd dst src =>
+    dst.interp s p (fun a s =>
+    let b := s.regs.get src
+    let v := a + b
+    let status := .from_result v {
+      cf := v.unsigned != a.unsigned + b.unsigned
+      af := (v.take 4).unsigned != (a.take 4).unsigned + (b.take 4).unsigned,
+      of := v.signed != a.signed + b.signed }
+    let s := { s with status }
+    -- When `dst` is `src` itself (`xadd %eax, %eax`), it ends with the sum.
+    s.set dst v p (fun s => next (if dst == .reg src then s else s.setReg src a)))
+  -- Without `lock`: a load, then a store; not atomic. A memory destination is
+  -- written even when the comparison fails, with its old value.
+  | .cmpxchg dst src =>
+    let acc := s.regs.get (.low .rax w)
+    dst.interp s p (fun a s =>
+    let v := acc - a
+    let status := .from_result v {
+      cf := v.unsigned != acc.unsigned - a.unsigned
+      af := (v.take 4).unsigned != (acc.take 4).unsigned - (a.take 4).unsigned,
+      of := v.signed != acc.signed - a.signed }
+    let s := { s with status }
+    if a == acc then s.set dst (s.regs.get src) p next
+    else match dst with
+      | .reg _ => next (s.setReg (.low .rax w) a)
+      | .mem _ => s.set dst a p (fun s => next (s.setReg (.low .rax w) a)))
   | .xchg dst src =>
     match dst with
     | .reg r =>
