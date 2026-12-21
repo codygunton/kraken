@@ -1028,7 +1028,7 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       let n := w.bits / 32
-      s.setAvx dst (BitVec.ofLanes w.bits 32 fun i => b.lane 32 ((a.lane 32 i).toNat % n)) p next))
+      s.setAvx dst (BitVec.ofLanes w .W32 fun i => b.lane 32 ((a.lane 32 i).toNat % n)) p next))
   | .vpror n dst src imm =>
     src.interp s p (fun a s =>
       let count := ((imm.interp! p).toBitVec.take 8).toNat % n.bits
