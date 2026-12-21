@@ -768,6 +768,26 @@ private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax
     `(x64_instr| $op:x64_xchg_op $src:x64_operand, $dst:x64_operand)
   | Operation.xadd _ _ _ => delabXaddOp "xadd" aw sfx
   | Operation.cmpxchg _ _ _ => delabXaddOp "cmpxchg" aw sfx
+  | Operation.lock _ lockOpExpr _ =>
+    -- A memory destination does not show the width: the mnemonic needs its suffix.
+    unless w?.isSome do failure
+    let dst ← withNaryArg 2 (delabMem aw)
+    match_expr lockOpExpr with
+    | LockOp.inc _ =>
+      let op := mkSuffixed `x64_unary_op "inc" sfx
+      `(x64_instr| lock $op:x64_unary_op $dst:x64_mem)
+    | LockOp.dec _ =>
+      let op := mkSuffixed `x64_unary_op "dec" sfx
+      `(x64_instr| lock $op:x64_unary_op $dst:x64_mem)
+    | LockOp.xadd _ _ =>
+      let op := mkSuffixed `x64_xadd_op "xadd" sfx
+      let src ← withNaryArg 1 (withNaryArg 1 delabReg)
+      `(x64_instr| lock $op:x64_xadd_op $src:x64_reg, $dst:x64_mem)
+    | LockOp.cmpxchg _ _ =>
+      let op := mkSuffixed `x64_xadd_op "cmpxchg" sfx
+      let src ← withNaryArg 1 (withNaryArg 1 delabReg)
+      `(x64_instr| lock $op:x64_xadd_op $src:x64_reg, $dst:x64_mem)
+    | _ => failure
   | Operation.rorx _ _ _ _ =>
     let op := mkSuffixed `x64_rorx_op "rorx" ""
     let dst ← withNaryArg 1 delabReg

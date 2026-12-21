@@ -184,6 +184,14 @@ inductive AvxShiftCount | regOrMem (_ : AvxRegOrMem .W128) | imm8 (v : ConstExpr
 inductive RelRegOrMem | rel (_ : ConstExpr) | reg (r : Reg .W64) | mem (_ : AddrExpr)
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
 
+/-- An operation that a `lock` prefix makes atomic, without its memory destination. -/
+inductive LockOp (w : Width)
+  | inc
+  | dec
+  | xadd (src : Reg w)
+  | cmpxchg (src : Reg w)
+  deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
+
 inductive PrefetchLevel | t0 | t1 | t2 | nta
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
 
@@ -250,6 +258,8 @@ inductive Operation (w : Width)
   | xchg (_ : Dst w) (src : Reg w)
   | xadd (_ : Dst w) (src : Reg w)
   | cmpxchg (_ : Dst w) (src : Reg w)
+  -- An atomic read-modify-write of memory, with a `lock` prefix
+  | lock (_ : LockOp w) (dst : AddrExpr)
   | rorx (_ : Reg w) (src : RegOrMem w) (imm : ConstExpr)
   | shlx (_ : Reg w) (src : RegOrMem w) (cnt : Reg w)
   | shrx (_ : Reg w) (src : RegOrMem w) (cnt : Reg w)

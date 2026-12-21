@@ -125,6 +125,7 @@ instance : Gen PrefetchLevel := ⟨gen_ctors% PrefetchLevel⟩
 instance : Gen FenceKind := ⟨gen_ctors% FenceKind⟩
 instance {w} : Gen (RegOrMem w) := ⟨gen_ctors% RegOrMem⟩
 instance {w} : Gen (Operand w) := ⟨gen_ctors% Operand⟩
+instance {w} : Gen (LockOp w) := ⟨gen_ctors% LockOp⟩
 instance {w} : Gen (AvxRegOrMem w) := ⟨gen_ctors% AvxRegOrMem⟩
 instance : Gen AvxShiftCount := ⟨gen_ctors% AvxShiftCount⟩
 instance {w} : Gen (Operation w) := ⟨gen_ctors% Operation⟩
