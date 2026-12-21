@@ -126,6 +126,8 @@ def corpus : List String := [
   "pand (%rax), %xmm2", "pandn %xmm3, %xmm4", "por 16(%rsp), %xmm5", "pxor %xmm0, %xmm1",
   "pslld $3, %xmm1", "psllq %xmm2, %xmm3", "psllw (%rax), %xmm4", "psrld $31, %xmm5",
   "psrlw %xmm6, %xmm7", "psrlq 16(%rsp), %xmm8",
+  "vpsrad $1, %xmm2, %xmm2", "vpsraw %xmm1, %ymm2, %ymm3", "vpsraq $63, (%rsp), %zmm3",
+  "vpsrad (%rax), %ymm4, %ymm5", "psrad $3, %xmm1", "psraw %xmm2, %xmm3",
   "vmovdqa (%rsp), %xmm0", "vmovdqa %ymm1, 32(%rsp)", "vmovdqa %ymm2, %ymm3",
   "vpand %xmm0, %xmm1, %xmm2", "vpandn (%rax), %ymm3, %ymm4", "vpor %ymm5, %ymm6, %ymm7",
   "vpxor 32(%rsp), %xmm8, %xmm15",

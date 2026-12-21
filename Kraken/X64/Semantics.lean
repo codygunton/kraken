@@ -1162,6 +1162,11 @@ match i with
     count.interp s p (checkAlign := true) (fun c s =>
     dst.interp s p (fun a s =>
       s.setAvxLegacy dst (a.mapLanes n.toLaneWidth (fun x => if c < n.bits then x >>> c else 0)) p next))
+  -- A count of the lane width or more fills each lane with its sign bit (Intel SDM Vol. 2, PSRAW/PSRAD/PSRAQ).
+  | .psra n dst count =>
+    count.interp s p (checkAlign := true) (fun c s =>
+    dst.interp s p (fun a s =>
+      s.setAvxLegacy dst (a.mapLanes n.toLaneWidth (·.sshiftRight (min c (n.bits - 1)))) p next))
   | .punpckl n dst src =>
     src.interp s p (checkAlign := true) (fun a s =>
     dst.interp s p (fun b s =>
@@ -1290,6 +1295,10 @@ match i with
     src.interp s p (fun a s =>
       s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
         (fun x c => if c.toNat < n.bits then x >>> c.toNat else 0) a c) p next))
+  | .vpsra n dst src count =>
+    count.interp s p (fun c s =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (a.mapLanes n.toLaneWidth (·.sshiftRight (min c (n.bits - 1)))) p next))
   | .vpand dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>

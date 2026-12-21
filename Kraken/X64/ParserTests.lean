@@ -1616,6 +1616,15 @@ section avx2_bitwise
 #guard ⸨instr| vpsllvd (%rax), %xmm2, %xmm4 ⸩ =
   Instr.avx .W64 .W128 (.vpsllv .W32 (.avx (.xmm .mm4)) (.avx (.xmm .mm2))
     (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }))
+#guard ⸨instr| vpsrad $1, %xmm2, %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.vpsra .W32 (.avx (.xmm .mm2)) (.avx (.xmm .mm2)) (.imm8 (.int64 1)))
+#guard ⸨instr| vpsraw %xmm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpsra .W16 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.regOrMem (.avx (.xmm .mm1))))
+#guard ⸨instr| vpsraq $63, (%rsp), %zmm3 ⸩ =
+  Instr.avx .W64 .W512 (.vpsra .W64 (.avx (.zmm .mm3))
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 0 }) (.imm8 (.int64 63)))
+#guard ⸨instr| psrad $3, %xmm1 ⸩ =
+  Instr.avx .W64 .W128 (.psra .W32 (.avx (.xmm .mm1)) (.imm8 (.int64 3)))
 
 /-- error: type error: w128 != w256 -/
 #guard_msgs in

@@ -1179,12 +1179,14 @@ private def delabAvxOperation (aw : Width) (w? : Option AvxWidth) : X64DelabM (T
     `(x64_instr| $op:x64_avx_lane_imm_op $imm:x64_imm, $src:x64_avx_operand, $dst:x64_avx_operand)
   | AvxOperation.psll _ nExpr _ _ => delabSseShiftOp "psll" nExpr aw
   | AvxOperation.psrl _ nExpr _ _ => delabSseShiftOp "psrl" nExpr aw
+  | AvxOperation.psra _ nExpr _ _ => delabSseShiftOp "psra" nExpr aw
   | AvxOperation.vpsll _ nExpr _ _ _ => delabAvxShiftOp "vpsll" nExpr aw
   | AvxOperation.vpsrl _ nExpr _ _ _ => delabAvxShiftOp "vpsrl" nExpr aw
   | AvxOperation.vpsllv _ nExpr _ _ _ =>
     delabAvx3LaneOp "vpsllv" (← delabLaneSuffix nExpr [.W16, .W32, .W64]) aw
   | AvxOperation.vpsrlv _ nExpr _ _ _ =>
     delabAvx3LaneOp "vpsrlv" (← delabLaneSuffix nExpr [.W16, .W32, .W64]) aw
+  | AvxOperation.vpsra _ nExpr _ _ _ => delabAvxShiftOp "vpsra" nExpr aw
   | AvxOperation.vpternlogd _ _ _ _ _ => delabAvx3ImmOp (← `(x64_avx3_imm_op| vpternlogd)) aw
   | AvxOperation.vpalignr   _ _ _ _ _ => delabAvx3ImmOp (← `(x64_avx3_imm_op| vpalignr))   aw
   | AvxOperation.vshufp _ nExpr _ _ _ _ => delabAvx3LaneImmOp "vshuf" (← delabFloatSuffix nExpr) aw
