@@ -87,6 +87,8 @@ private def busy : MachineData :=
   accessChecks (Operation.interp (w := .W64) (.prefetch h ⟨none, none, .int64 0⟩) ⟨0, 1⟩ busy
     (fun s => .done ⟨s, 1⟩) (fun _ _ => .unimplemented "jump")) == some ([], []))
 
+#guard ([Operation.pause, .fence .l, .fence .s, .fence .m].all fun op => runOp op busy == some busy)
+
 /-! `interp!` and `jcc` resolve labels through the `Labels` instance. -/
 
 @[instance_reducible] private def known : Labels := ⟨fun l => if l == "known" then some 16 else none⟩

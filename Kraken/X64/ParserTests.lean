@@ -1399,6 +1399,28 @@ run_meta do
 
 end prefetch_instructions
 
+section pause_and_fences
+
+#guard ⸨prog|
+    pause
+    lfence
+    sfence
+    mfence
+  ⸩ = [Operation.pause, .fence .l, .fence .s, .fence .m].map (.instr ∘ .regular .W64 .W64)
+
+run_meta do
+  let p : Program := ⸨prog|
+    pause
+    lfence
+    sfence
+    mfence
+  ⸩
+  assert! ← agreesWithCombinatorParser p
+  let printed := (← PrettyPrinter.ppExpr (toExpr p)).pretty
+  assert! printed == "⸨prog|\n  pause\n  lfence\n  sfence\n  mfence⸩"
+
+end pause_and_fences
+
 #guard ⸨instr| divq %rcx ⸩ = Instr.regular .W64 .W64 (.div (.reg (.low .rcx .W64)))
 #guard ⸨instr| idivb 8(%rsp) ⸩ = Instr.regular .W64 .W8 (.idiv (.mem { base := some (.reg .rsp), idx := none, disp := .int64 8 }))
 #guard ⸨instr| idiv %r9w ⸩ = Instr.regular .W64 .W16 (.idiv (.reg (.low .r9 .W16)))

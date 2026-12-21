@@ -668,6 +668,12 @@ syntax &"prefetcht1" : x64_prefetch_op
 syntax &"prefetcht2" : x64_prefetch_op
 syntax &"prefetchnta" : x64_prefetch_op
 
+/-- Memory fence (`lfence`, `sfence`, `mfence`) mnemonics. -/
+declare_syntax_cat x64_fence_op (behavior := both)
+syntax &"lfence" : x64_fence_op
+syntax &"sfence" : x64_fence_op
+syntax &"mfence" : x64_fence_op
+
 /-- No-operation (`nop`, `nopw`, `nopl`, `nopq`) mnemonics. -/
 declare_syntax_cat x64_nop_op (behavior := both)
 /-- No operation. -/
@@ -744,6 +750,8 @@ syntax withPosition(&"jmpq"  ppSpace lineEq x64_target) : x64_instr
 syntax &"nop" : x64_instr
 syntax withPosition(x64_nop_op ppSpace lineEq x64_reg_or_mem) : x64_instr
 syntax withPosition(x64_prefetch_op ppSpace lineEq x64_mem) : x64_instr
+syntax &"pause" : x64_instr
+syntax x64_fence_op : x64_instr
 syntax withPosition(&"jrcxz" ppSpace lineEq x64_ident) : x64_instr
 syntax withPosition(&"jecxz" ppSpace lineEq x64_ident) : x64_instr
 syntax withPosition(&"jcxz"  ppSpace lineEq x64_ident) : x64_instr

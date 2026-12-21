@@ -939,6 +939,10 @@ set_option maxHeartbeats 1000000
   | .std => next { s with df := true }
   | .nop => next s
   | .prefetch _ _ => next s
+  -- `pause` is a hint for spin-wait loops, and `lfence`, `sfence` and `mfence`
+  -- order a thread's memory accesses as other observers see them. On a single
+  -- thread none of them changes anything.
+  | .pause | .fence _ => next s
 
 -- AVX Operations Interpreter
 def AvxOperation.interp [Labels] [address_size : AddressSize]

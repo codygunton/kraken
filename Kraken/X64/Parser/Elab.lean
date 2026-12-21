@@ -823,6 +823,13 @@ def evalPrefetchOp (stx : TSyntax `x64_prefetch_op) : TermElabM PrefetchLevel :=
   | `(x64_prefetch_op| prefetchnta) => pure .nta
   | _                               => throwError "invalid prefetch mnemonic"
 
+def evalFenceOp (stx : TSyntax `x64_fence_op) : TermElabM FenceKind := withRef stx do
+  match stx with
+  | `(x64_fence_op| lfence) => pure .l
+  | `(x64_fence_op| sfence) => pure .s
+  | `(x64_fence_op| mfence) => pure .m
+  | _                       => throwError "invalid fence mnemonic"
+
 -- ============================================================================
 -- Instruction Elaboration
 -- ============================================================================
@@ -1196,6 +1203,10 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
     mkRegularInstr (width? := some .W64) do
       let src ← elabMem m
       mkAppWidth (mkConst ``Operation.prefetch) #[toExpr hint, src]
+  | `(x64_instr| pause) =>
+    mkClosedInstr .pause
+  | `(x64_instr| $op:x64_fence_op) =>
+    mkClosedInstr (.fence (← evalFenceOp op))
   | `(x64_instr| jrcxz $lbl:x64_ident) => elabJrcxz .W64 lbl
   | `(x64_instr| jecxz $lbl:x64_ident) => elabJrcxz .W32 lbl
   | `(x64_instr| jcxz $lbl:x64_ident) => elabJrcxz .W16 lbl
