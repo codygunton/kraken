@@ -704,6 +704,41 @@ info: ⸨prog|
   vzeroupper
 ⸩
 
+/--
+info: ⸨prog|
+  andn %r10, %r8, %r8
+  andn (%rsp), %eax, %ecx
+  bzhi %r10, %r8, %r8
+  bzhi %ecx, (%rsp), %eax
+  pdep %r11, %r8, %rdx
+  pext (%rsp), %eax, %ecx
+  blsr %ebp, %ebp
+  blsr %r10, %r10
+  tzcnt %eax, %eax
+  lzcnt (%rsp), %rax⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  andnq %r10, %r8, %r8
+  andnl (%rsp), %eax, %ecx
+  bzhiq %r10, %r8, %r8
+  bzhil %ecx, (%rsp), %eax
+  pdepq %r11, %r8, %rdx
+  pextl (%rsp), %eax, %ecx
+  blsrl %ebp, %ebp
+  blsrq %r10, %r10
+  rep bsfl %eax, %eax
+  rep bsrq (%rsp), %rax
+⸩
+
+-- `rep bsf` and `rep bsr` are the encodings of `tzcnt` and `lzcnt`.
+example : ⸨instr| rep bsfl %eax, %eax ⸩ = ⸨instr| tzcntl %eax, %eax ⸩ := rfl
+example : ⸨instr| rep bsr %rcx, %rdx ⸩ = ⸨instr| lzcnt %rcx, %rdx ⸩ := rfl
+
+/-- error: invalid mnemonic 'popcnt' after rep -/
+#guard_msgs in
+#check ⸨prog| rep popcnt %rax, %rbx ⸩
+
 end syntax_cat_and_include
 
 section antiquotations

@@ -600,6 +600,7 @@ def elabRmRegOp : String → TermElabM Expr
   | "bsf"    => pure (mkConst ``Operation.bsf)
   | "bsr"    => pure (mkConst ``Operation.bsr)
   | "popcnt" => pure (mkConst ``Operation.popcnt)
+  | "blsr"   => pure (mkConst ``Operation.blsr)
   | stem     => throwError "invalid carry-chain or bit-scan mnemonic '{stem}'"
 
 /-- The `Operation` constructor for the stem of an `x64_unary_op`. -/
@@ -657,7 +658,15 @@ def elabBmi2ShiftOp : String → TermElabM Expr
   | "shlx" => pure (mkConst ``Operation.shlx)
   | "shrx" => pure (mkConst ``Operation.shrx)
   | "sarx" => pure (mkConst ``Operation.sarx)
+  | "bzhi" => pure (mkConst ``Operation.bzhi)
   | stem   => throwError "invalid BMI2 shift mnemonic '{stem}'"
+
+/-- The `Operation` constructor for the stem of an `x64_bmi_rm_op`. -/
+def elabBmiRmOp : String → TermElabM Expr
+  | "andn" => pure (mkConst ``Operation.andn)
+  | "pdep" => pure (mkConst ``Operation.pdep)
+  | "pext" => pure (mkConst ``Operation.pext)
+  | stem   => throwError "invalid BMI mnemonic '{stem}'"
 
 /-- The `AvxOperation` constructor of an `x64_avx_imm_op`. -/
 def elabAvxImmOp (stx : TSyntax `x64_avx_imm_op) : TermElabM Expr := withRef stx do
@@ -850,6 +859,16 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
     let (stem, width?) ← splitWidthSuffixed op
     mkRegularInstr (width? := width?) do
       let mk ← elabRmRegOp stem
+      let src ← elabRegOrMemOperand src
+      let dst ← elabReg dst
+      mkAppWidth mk #[dst, src]
+  | `(x64_instr| rep $op:x64_rm_reg_op $src:x64_operand, $dst:x64_reg) =>
+    let (stem, width?) ← splitWidthSuffixed op
+    let mk ← match stem with
+      | "bsf" => pure (mkConst ``Operation.tzcnt)
+      | "bsr" => pure (mkConst ``Operation.lzcnt)
+      | stem  => throwErrorAt op "invalid mnemonic '{stem}' after rep"
+    mkRegularInstr (width? := width?) do
       let src ← elabRegOrMemOperand src
       let dst ← elabReg dst
       mkAppWidth mk #[dst, src]
@@ -1155,6 +1174,14 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let src ← elabRegOrMemOperand src
       let dst ← elabReg dst
       mkAppWidth mk #[dst, src, cnt]
+  | `(x64_instr| $op:x64_bmi_rm_op $src2:x64_operand, $src1:x64_reg, $dst:x64_reg) =>
+    let (stem, width?) ← splitWidthSuffixed op
+    mkRegularInstr (width? := width?) do
+      let mk ← elabBmiRmOp stem
+      let src2 ← elabRegOrMemOperand src2
+      let src1 ← elabReg src1
+      let dst ← elabReg dst
+      mkAppWidth mk #[dst, src1, src2]
   | `(x64_instr| $op:x64_shift_op $dst:x64_operand) =>
     let (stem, width?) ← splitWidthSuffixed op
     mkRegularInstr (width? := width?) do
