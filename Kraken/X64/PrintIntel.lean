@@ -267,7 +267,8 @@ def vmovmskName : Width → String
 def packSuffix (n : Width) : String := if n == .W8 then "wb" else "dw"
 
 /-- A source of which only the low `bytes` bytes are read. -/
-def AvxRegOrMem.toLowStr {w} (rm : AvxRegOrMem w) (bytes : Nat) (addr_w : Width := .W64) : String :=
+def AvxRegOrMem.toLowBytesStr {w} (rm : AvxRegOrMem w) (bytes : Nat) (addr_w : Width := .W64) :
+    String :=
   match rm with
   | .avx r => toString r
   | .mem a =>
@@ -381,10 +382,10 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .vpackus n dst a b =>
     s!"vpackus{packSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpmovzx n m dst src =>
-    let src := src.toLowStr (w.bytes / m.bytes * n.bytes) addr_w
+    let src := src.toLowBytesStr (w.bytes / m.bytes * n.bytes) addr_w
     s!"vpmovzx{laneSuffix n}{laneSuffix m} {dst}, {src}"
   | .vpmovsx n m dst src =>
-    let src := src.toLowStr (w.bytes / m.bytes * n.bytes) addr_w
+    let src := src.toLowBytesStr (w.bytes / m.bytes * n.bytes) addr_w
     s!"vpmovsx{laneSuffix n}{laneSuffix m} {dst}, {src}"
   | .vpextr n dst src imm => s!"vpextr{laneSuffix n} {dst.toStr addr_w}, {src}, {imm.toImmStr}"
   | .vextractps dst src imm => s!"vextractps {dst.toStr addr_w}, {src}, {imm.toImmStr}"

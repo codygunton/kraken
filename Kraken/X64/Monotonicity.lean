@@ -38,14 +38,14 @@ theorem AvxRegOrMem.interp_mono {w} [AddressSize] (o : AvxRegOrMem w)
   | avx => rfl
   | mem a => simp only [AvxRegOrMem.interp, AddrExpr.interp_mono hL a hb]
 
-theorem AvxRegOrMem.interpLow_mono {w} [AddressSize] (o : AvxRegOrMem w)
+theorem AvxRegOrMem.interpLowBytes_mono {w} [AddressSize] (o : AvxRegOrMem w)
     (hb : ∀ l ∈ o.usedLabels, (L₁.label? l).isSome) (bytes : Nat) (s : MachineData)
     (p : Std.Rco Int64) (ret : BitVec (8 * bytes) → MachineData → Effects) :
-    @AvxRegOrMem.interpLow w L₁ _ o bytes s p ret =
-      @AvxRegOrMem.interpLow w L₂ _ o bytes s p ret := by
+    @AvxRegOrMem.interpLowBytes w L₁ _ o bytes s p ret =
+      @AvxRegOrMem.interpLowBytes w L₂ _ o bytes s p ret := by
   cases o with
   | avx => rfl
-  | mem a => simp only [AvxRegOrMem.interpLow, AddrExpr.interp_mono hL a hb]
+  | mem a => simp only [AvxRegOrMem.interpLowBytes, AddrExpr.interp_mono hL a hb]
 
 theorem AvxRegOrMem.interpLow_mono {w} [AddressSize] (n : Width) (o : AvxRegOrMem w)
     (hb : ∀ l ∈ o.usedLabels, (L₁.label? l).isSome) (s : MachineData) (p : Std.Rco Int64)
@@ -157,7 +157,7 @@ theorem AvxOperation.interp_mono [address_size : AddressSize] {w} (i : AvxOperat
       [AvxOperation.interp, ConstExpr.interp!_mono hL, RegOrMem.interp_mono hL,
        AvxRegOrMem.interp_mono hL, AvxShiftCount.interp_mono hL, MachineData.set_mono hL,
        MachineData.setAvx_mono hL, MachineData.setAvxLegacy_mono hL, AddrExpr.interp_mono hL,
-       AvxRegOrMem.interpLow_mono hL]
+       AvxRegOrMem.interpLow_mono hL, AvxRegOrMem.interpLowBytes_mono hL]
 
 theorem Instr.interp_mono (i : Instr) (hb : ∀ l ∈ i.usedLabels, (L₁.label? l).isSome)
     (s : MachineData) (p : Std.Rco Int64) (next : MachineData → Effects)

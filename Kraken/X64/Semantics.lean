@@ -358,7 +358,7 @@ match o with
   | .mem a => s.loadAvx ((a.interp s.regs p).zeroExtend _) w ret checkAlign
 
 /-- The low `bytes` bytes of `o`: of the register, or of memory, without reading past them. -/
-def AvxRegOrMem.interpLow {w} [Labels] [AddressSize]
+def AvxRegOrMem.interpLowBytes {w} [Labels] [AddressSize]
   (o : AvxRegOrMem w) (bytes : Nat) (s : MachineData) (p : Std.Rco Int64)
   (ret : BitVec (8 * bytes) → MachineData → Effects) : Effects :=
 match o with
@@ -1302,10 +1302,10 @@ match i with
     src1.interp s p (fun a s =>
       s.setAvx dst (BitVec.pack n.toLaneWidth (BitVec.unsignedSaturate _) a b) p next))
   | .vpmovzx n m dst src =>
-    src.interpLow (w.bits / m.bits * n.bytes) s p (fun x s =>
+    src.interpLowBytes (w.bits / m.bits * n.bytes) s p (fun x s =>
       next (s.setAvxReg dst (BitVec.extendLanes n m (signed := false) x)))
   | .vpmovsx n m dst src =>
-    src.interpLow (w.bits / m.bits * n.bytes) s p (fun x s =>
+    src.interpLowBytes (w.bits / m.bits * n.bytes) s p (fun x s =>
       next (s.setAvxReg dst (BitVec.extendLanes n m (signed := true) x)))
   -- The low bits of the immediate pick the lane, among the `128 / n` of the xmm register. A lane
   -- written to a general-purpose register is zero-extended (Intel SDM Vol. 2B, 4.3, PEXTRB/PEXTRD/
