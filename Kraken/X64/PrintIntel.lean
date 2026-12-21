@@ -274,6 +274,10 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpsll{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {count.toStr addr_w}"
   | .vpsrl n dst src count =>
     s!"vpsrl{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {count.toStr addr_w}"
+  | .vpsllv n dst src counts =>
+    s!"vpsllv{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {counts.toStr addr_w}"
+  | .vpsrlv n dst src counts =>
+    s!"vpsrlv{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}, {counts.toStr addr_w}"
   | .vpand dst a b => s!"vpand {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpandn dst a b => s!"vpandn {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vpor dst a b => s!"vpor {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"

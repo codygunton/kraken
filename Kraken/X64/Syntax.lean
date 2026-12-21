@@ -314,6 +314,8 @@ inductive AvxOperation (w : AvxWidth)
   | vinserti64x4 (_ : AvxDst w) (src1 : AvxRegOrMem w) (src2 : AvxRegOrMem .W256) (imm : ConstExpr)
   | vpsll (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w) (count : AvxShiftCount)
   | vpsrl (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w) (count : AvxShiftCount)
+  | vpsllv (n : Width) (_ : AvxDst w) (src counts : AvxRegOrMem w)
+  | vpsrlv (n : Width) (_ : AvxDst w) (src counts : AvxRegOrMem w)
   -- AVX2 bitwise operations
   | vpand (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpandn (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
