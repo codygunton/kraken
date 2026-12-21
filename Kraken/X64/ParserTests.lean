@@ -306,6 +306,32 @@ info: ⸨prog|
 #guard_msgs (whitespace := lax) in
 #check ⸨prog| call f@PLT ⸩
 
+-- TLS offsets (`x@DTPOFF`, the offset of `x` in its module's TLS block, and `x@TPOFF`, its offset from the
+-- thread pointer) are labels too.
+/--
+info: ⸨prog|
+  call __tls_get_addr@PLT
+  lea x@DTPOFF(%r12), %rax
+  cmpb $1, x@DTPOFF(%rax)
+  movq $1, x@DTPOFF(%rax)
+  movzbl x@DTPOFF+1(%rax), %eax
+  decq x@DTPOFF(%rax)
+  movq x@TPOFF(%rax), %rcx⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog|
+  callq __tls_get_addr@PLT
+  leaq x@DTPOFF(%r12), %rax
+  cmpb $1, x@DTPOFF(%rax)
+  movq $1, x@DTPOFF(%rax)
+  movzbl x@DTPOFF+1(%rax), %eax
+  decq x@DTPOFF(%rax)
+  movq x@TPOFF(%rax), %rcx
+⸩
+
+example : ⸨instr| movzbl x@DTPOFF+1(%rax), %eax ⸩ =
+    ⸨instr| movzbl ❰.add (.label "x@DTPOFF") (.int64 1)❱(%rax), %eax ⸩ := rfl
+
 /--
 info: ⸨prog|
   movq 8(%rip), %rax⸩ : List _root_.Directive
