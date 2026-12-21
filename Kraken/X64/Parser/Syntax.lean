@@ -161,6 +161,8 @@ syntax "❰" term "❱" : x64_operand
 syntax x64_operand "+" num : x64_operand
 syntax x64_operand "-" num : x64_operand
 syntax x64_operand "-" x64_ident : x64_operand
+/-- Symbolic immediate with a relocation modifier (`$x@TPOFF`), attached here for the same reason. -/
+syntax x64_operand noWs "@" noWs x64_ident : x64_operand
 
 declare_syntax_cat x64_target
 syntax x64_reg_or_mem : x64_target
