@@ -1066,6 +1066,17 @@ match i with
     count.interp s p (fun c s =>
     src.interp s p (fun a s =>
       s.setAvx dst (a.mapLanes n.toLaneWidth (fun x => if c < n.bits then x >>> c else 0)) p next))
+  -- Each lane is shifted by the whole of the same lane of the counts.
+  | .vpsllv n dst src counts =>
+    counts.interp s p (fun c s =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x c => if c.toNat < n.bits then x <<< c.toNat else 0) a c) p next))
+  | .vpsrlv n dst src counts =>
+    counts.interp s p (fun c s =>
+    src.interp s p (fun a s =>
+      s.setAvx dst (BitVec.packedBinOp n.toLaneWidth
+        (fun x c => if c.toNat < n.bits then x >>> c.toNat else 0) a c) p next))
   | .vpand dst src1 src2 =>
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>

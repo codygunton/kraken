@@ -1208,6 +1208,11 @@ pclmulqdq $0x11, 16(%rsp), %xmm3
 vpclmulqdq $0x01, %xmm1, %xmm2, %xmm3
 vpclmulqdq $0x10, (%rax), %ymm4, %ymm5
 vpclmulqdq $0x11, %zmm6, %zmm7, %zmm31
+vpsrlvq %ymm0, %ymm1, %ymm1
+vpsllvq %xmm1, %xmm2, %xmm4
+vpsllvd (%rax), %ymm3, %ymm4
+vpsrlvd 32(%rsp), %xmm5, %xmm6
+vpsllvw %zmm1, %zmm2, %zmm3
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -1387,6 +1392,11 @@ section avx2_bitwise
     (.regOrMem (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 })))
 #guard ⸨instr| vpsrlw %xmm1, %ymm2, %ymm3 ⸩ =
   Instr.avx .W64 .W256 (.vpsrl .W16 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.regOrMem (.avx (.xmm .mm1))))
+#guard ⸨instr| vpsrlvq %ymm0, %ymm1, %ymm1 ⸩ =
+  Instr.avx .W64 .W256 (.vpsrlv .W64 (.avx (.ymm .mm1)) (.avx (.ymm .mm1)) (.avx (.ymm .mm0)))
+#guard ⸨instr| vpsllvd (%rax), %xmm2, %xmm4 ⸩ =
+  Instr.avx .W64 .W128 (.vpsllv .W32 (.avx (.xmm .mm4)) (.avx (.xmm .mm2))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }))
 
 /-- error: type error: w128 != w256 -/
 #guard_msgs in
@@ -1400,7 +1410,9 @@ info: ⸨prog|
   vpsrlq $1, %xmm6, %xmm7
   vmovdqa %ymm1, 32(%rsp)
   vpandn (%rax), %ymm3, %ymm4
-  vpxor %xmm0, %xmm1, %xmm2⸩ : List _root_.Directive
+  vpxor %xmm0, %xmm1, %xmm2
+  vpsllvq %xmm1, %xmm2, %xmm4
+  vpsrlvd 32(%rsp), %ymm5, %ymm6⸩ : List _root_.Directive
 -/
 #guard_msgs in
 #check ⸨prog|
@@ -1411,6 +1423,8 @@ info: ⸨prog|
   vmovdqa %ymm1, 32(%rsp)
   vpandn (%rax), %ymm3, %ymm4
   vpxor %xmm0, %xmm1, %xmm2
+  vpsllvq %xmm1, %xmm2, %xmm4
+  vpsrlvd 32(%rsp), %ymm5, %ymm6
 ⸩
 
 end avx2_bitwise
