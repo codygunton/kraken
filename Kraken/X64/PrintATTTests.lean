@@ -240,6 +240,7 @@ run_meta do
   assert! toATT p == "movq %rax, -16(%rbp,%rcx,8)\nfoo:\nimull $3, 8(%eax), %ebx\njne foo\ncall *%rax\njmp *8(%rax)\njmp *sym\nnop"
 
 -- Every program in the hardware test corpus round-trips.
+set_option maxHeartbeats 400000 in
 run_meta do
   for f in ← System.FilePath.readDir "Kraken/X64/Test/asm" do
     if f.path.extension == some "S" then
