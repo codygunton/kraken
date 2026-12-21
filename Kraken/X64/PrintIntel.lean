@@ -244,6 +244,7 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .movdqa dst src => s!"movdqa {dst.toStr addr_w}, {src.toStr addr_w}"
   | .movIn n dst src => s!"{sseMovName n} {dst}, {src.toStr addr_w}"
   | .movOut n dst src => s!"{sseMovName n} {dst.toStr addr_w}, {src}"
+  | .vmovntdq dst src => s!"vmovntdq {dst.toStr addr_w}, {src.toStr addr_w}"
   | .padd n dst src => s!"padd{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
   | .pcmpeqd dst src => s!"pcmpeqd {dst.toStr addr_w}, {src.toStr addr_w}"
   | .pshufb dst src => s!"pshufb {dst.toStr addr_w}, {src.toStr addr_w}"
@@ -301,6 +302,10 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .pclmulqdq dst src imm => s!"pclmulqdq {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .vpclmulqdq dst a b imm =>
     s!"vpclmulqdq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vpmaskmovLoad n dst mask src =>
+    s!"vpmaskmov{laneSuffix n} {dst}, {mask}, {(AvxRegOrMem.mem src : AvxRegOrMem w).toStr addr_w}"
+  | .vpmaskmovStore n dst mask src =>
+    s!"vpmaskmov{laneSuffix n} {(AvxRegOrMem.mem dst : AvxRegOrMem w).toStr addr_w}, {mask}, {src}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

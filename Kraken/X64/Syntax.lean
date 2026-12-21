@@ -335,6 +335,10 @@ inductive AvxOperation (w : AvxWidth)
   -- Carry-less multiplication
   | pclmulqdq (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   | vpclmulqdq (_ : AvxDst w) (src1 src2 : AvxRegOrMem w) (imm : ConstExpr)
+  -- AVX2 masked moves, and non-temporal stores
+  | vpmaskmovLoad (n : Width) (_ : AvxReg w) (mask : AvxReg w) (src : AddrExpr)
+  | vpmaskmovStore (n : Width) (_ : AddrExpr) (mask : AvxReg w) (src : AvxReg w)
+  | vmovntdq (_ : AvxDst w) (src : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr

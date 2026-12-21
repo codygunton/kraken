@@ -302,6 +302,29 @@ def MachineData.storeAvx (s : MachineData) (addr : BitVec 64) {w : AvxWidth} (v 
           ret { s with dmem := Mem.storeInt s.dmem addr w.bytes v.toInt }
       | .none => unimplemented "AVX nonmem store not supported")
 
+/-- The lanes of `n` bits at `addr` whose lane of `mask` has its top bit set, and zero for the
+other lanes. The memory of the other lanes is not accessed, so it cannot fault. -/
+def MachineData.loadMasked (s : MachineData) (addr : BitVec 64) (n : Width) {w : AvxWidth}
+    (mask : BitVec w.bits) (ret : w.type → MachineData → Effects) : Effects :=
+  (List.range (w.bits / n.bits)).foldr
+    (fun i k v s =>
+      if (mask.lane n.bits i).msb then
+        s.load (addr + BitVec.ofNat 64 (n.bytes * i)) n
+          (fun x s => k (v ||| x.setWidth w.bits <<< (n.bits * i)) s)
+      else k v s)
+    ret 0 s
+
+/-- Store the lanes of `n` bits of `v` whose lane of `mask` has its top bit set at `addr`. The
+memory of the other lanes is not accessed, so it is left unchanged and cannot fault. -/
+def MachineData.storeMasked (s : MachineData) (addr : BitVec 64) (n : Width) {w : AvxWidth}
+    (mask v : BitVec w.bits) (ret : MachineData → Effects) : Effects :=
+  (List.range (w.bits / n.bits)).foldr
+    (fun i k s =>
+      if (mask.lane n.bits i).msb then
+        s.store (w := n) (addr + BitVec.ofNat 64 (n.bytes * i)) (v.lane n.bits i) k
+      else k s)
+    ret s
+
 open Kraken (Labels label!)
 @[kstep] def ConstExpr.interp! [Labels] : ConstExpr → Std.Rco _root_.Int64 → _root_.Int64
   | .label l, _ => label! l
@@ -1113,6 +1136,15 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a.clmulQwords b ((imm.interp! p).toBitVec.take 8)) p next))
+  | .vpmaskmovLoad n dst mask src =>
+    s.loadMasked ((src.interp s.regs p).zeroExtend _) n (s.zmms.get mask)
+      (fun v s => next (s.setAvxReg dst v))
+  | .vpmaskmovStore n dst mask src =>
+    s.storeMasked ((dst.interp s.regs p).zeroExtend _) n (s.zmms.get mask) (s.zmms.get src) next
+  -- The non-temporal hint has no architectural effect.
+  | .vmovntdq dst src =>
+    src.interp s p (checkAlign := true)
+      (fun val s => s.setAvx dst val p (checkAlign := true) next)
 
 @[kstep]
 def Instr.interp [Labels]

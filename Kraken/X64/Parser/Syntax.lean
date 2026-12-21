@@ -385,6 +385,8 @@ syntax &"movdqu" : x64_avx_op
 syntax &"movdqa" : x64_avx_op
 /-- Compare packed 32-bit integers for equality (SSE2). -/
 syntax &"pcmpeqd" : x64_avx_op
+/-- Store packed integers with a non-temporal hint (AVX). -/
+syntax &"vmovntdq" : x64_avx_op
 /-- Packed shuffle bytes (SSSE3). -/
 syntax &"pshufb" : x64_avx_op
 /-- Bitwise AND (SSE2). -/
@@ -490,6 +492,11 @@ declare_syntax_cat x64_mov_gp_op (behavior := both)
 syntax &"movd" : x64_mov_gp_op
 /-- Move quadword between XMM and 64-bit GPR/memory (preserving upper YMM/ZMM bits). -/
 syntax &"movq" : x64_mov_gp_op
+
+/-- AVX2 masked move mnemonics (`mem, mask, dst` to load, `src, mask, mem` to store). -/
+declare_syntax_cat x64_avx_maskmov_op (behavior := both)
+/-- Move the packed integers whose mask lane has its top bit set. -/
+syntax_affixed (suffixes := avx_dq) "vpmaskmov" : x64_avx_maskmov_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -639,6 +646,8 @@ syntax withPosition(x64_avx_shift_op ppSpace lineEq x64_avx_shift_count ", " lin
 syntax withPosition(x64_avx3_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax (priority := low) withPosition(x64_mov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax (priority := low) withPosition(x64_mov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_avx_maskmov_op ppSpace lineEq x64_mem ", " lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
+syntax withPosition(x64_avx_maskmov_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg ", " lineEq x64_mem) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

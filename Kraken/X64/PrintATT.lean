@@ -164,6 +164,7 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .movdqa d x => two "movdqa" d x
   | .movIn n d x => s!"{sseMovName n} {rm aw x}, {avxReg d}"
   | .movOut n d x => s!"{sseMovName n} {avxReg x}, {rm aw d}"
+  | .vmovntdq d x => two "vmovntdq" d x
   | .padd n d x => two s!"padd{laneSuffix n}" d x
   | .pcmpeqd d x => two "pcmpeqd" d x
   | .pshufb d x => two "pshufb" d x
@@ -210,6 +211,8 @@ def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   | .vperm2i128 d a b i => s!"vperm2i128 ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
   | .pclmulqdq d x i => s!"pclmulqdq ${const i}, {avxRm aw x}, {avxRm aw d}"
   | .vpclmulqdq d a b i => s!"vpclmulqdq ${const i}, {avxRm aw b}, {avxRm aw a}, {avxRm aw d}"
+  | .vpmaskmovLoad n d m x => s!"vpmaskmov{laneSuffix n} {addr aw x}, {avxReg m}, {avxReg d}"
+  | .vpmaskmovStore n d m x => s!"vpmaskmov{laneSuffix n} {avxReg x}, {avxReg m}, {addr aw d}"
 
 def instr : Instr → String
   | .regular aw _ op => operation aw op
