@@ -4,6 +4,8 @@ public import Kraken.AArch64.Syntax
 
 @[expose] public section
 
+open Kraken.AArch64 (Operation)
+
 def ConstExpr.usedLabels : ConstExpr → List Label
   | .label l => [l]
   | .int64 _ | .after_current_instruction => []
@@ -34,7 +36,7 @@ def AddrOrLit.usedLabels : AddrOrLit → List Label
   | .addr a => a.usedLabels
   | .lit l => l.usedLabels
 
-def Operation.usedLabels {w} : Operation w → List Label
+def Kraken.AArch64.Operation.usedLabels {w} : Operation w → List Label
   | .LDR _ src | .LDRSW _ src => src.usedLabels
   | .STR _ a | .LDP _ _ a | .STP _ _ a | .LDRB _ a | .STRB _ a
   | .LDRSB _ a | .LDRH _ a | .STRH _ a | .LDRSH _ a | .LDPSW _ _ a | .PRFM _ a => a.usedLabels

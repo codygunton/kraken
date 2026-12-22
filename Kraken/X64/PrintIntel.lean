@@ -3,6 +3,9 @@ module
 public import Kraken.X64.Syntax
 
 public section
+
+open Kraken.X64 (Operation)
+
 /-!
 # IntelPrinter
 This file prints Kraken-supported x64 assembly in Intel syntax.
@@ -158,7 +161,7 @@ def stringSuffix : Width → String | .W8 => "b" | .W16 => "w" | .W32 => "d" | .
 def stringPrefix (addr_w : Width) (rep : Bool) : String :=
   (if addr_w == .W32 then "addr32 " else "") ++ (if rep then "rep " else "")
 
-def Operation.toStr {w} (op : Operation w) (addr_w : Width := .W64) : String := match op with
+def Kraken.X64.Operation.toStr {w} (op : Operation w) (addr_w : Width := .W64) : String := match op with
   | .mov dst src => s!"mov {dst.toStr addr_w}, {src.toStr addr_w}"
   | @Operation.movsx _ w' dst src =>
     -- Intel spells the 32-to-64-bit form `movsxd` (opcode 63 /r, AT&T `movslq`).

@@ -17,6 +17,8 @@ meta import Lean.Elab.Deriving.ToExpr
 
 @[expose] public section
 
+open Kraken.X64 (Operation)
+
 -- injective coercions only
 attribute [-instance] BitVec.instNatCast
 attribute [-instance] BitVec.instIntCast
@@ -588,10 +590,11 @@ def MachineData.repString [address_size : AddressSize]
       next { s with status := { status with cf, zf := s.status.zf } })))
 
 set_option maxHeartbeats 1000000
-@[kstep] def Operation.interp [Labels] [address_size : AddressSize]
+@[kstep] def Kraken.X64.Operation.interp [Labels] [address_size : AddressSize]
   {w} (i : Operation w) (p : Std.Rco Int64) (s : MachineData)
-  (next : MachineData → Effects) (jmp : Int64 → MachineData → Effects) : Effects :=
-  match (generalizing := false) (motive := Operation w → Effects) i with
+  (next : MachineData → _root_.Effects) (jmp : Int64 → MachineData → _root_.Effects) :
+    _root_.Effects :=
+  match (generalizing := false) (motive := Operation w → _root_.Effects) i with
   | .mov dst src => src.interp s p (fun val s => s.set dst val p next)
   | .movsx dst src => src.interp s p (fun val s => s.set dst (val.signExtend _) p next)
   | .movzx dst src => src.interp s p (fun val s => s.set dst (val.zeroExtend _) p next)
@@ -887,7 +890,7 @@ set_option maxHeartbeats 1000000
     { s with status := { s.status with cf, of } }.set dst v p next))
   | .bswap dst =>
     let a := s.regs.get dst
-    match (generalizing := false) (motive := Width → Effects) w with
+    match (generalizing := false) (motive := Width → _root_.Effects) w with
     | .W32 =>
       let v := a.take 8 ++ a.extractLsb' 8 8 ++ a.extractLsb' 16 8 ++ a.drop 24
       next (s.setReg dst (v.setWidth _))

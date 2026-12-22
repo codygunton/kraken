@@ -390,6 +390,8 @@ instance : ToString BarrierOp where
     | .oshst => "oshst"
     | .oshld => "oshld"
 
+namespace Kraken.AArch64
+
 inductive Operation : RegWidth → Type
   -- Loads and Stores.
   | LDR {w} (dst : RegOrZr w) (src : AddrOrLit) : Operation w
@@ -517,6 +519,10 @@ inductive Operation : RegWidth → Type
   | DSB (op : BarrierOp) : Operation .W64
   | ISB : Operation .W64
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
+
+end Kraken.AArch64
+
+open Kraken.AArch64 (Operation)
 
 structure Instr where
   operation_size : RegWidth

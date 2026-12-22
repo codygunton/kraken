@@ -198,6 +198,8 @@ inductive PrefetchLevel | t0 | t1 | t2 | nta
 inductive FenceKind | l | s | m
   deriving Repr, BEq, DecidableEq, Hashable, Lean.ToExpr
 
+namespace Kraken.X64
+
 inductive Operation (w : Width)
   -- Data movement
   | mov (_ : Dst w) (src : Operand w)
@@ -289,6 +291,10 @@ inductive Operation (w : Width)
   | pause
   | fence (kind : FenceKind)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
+
+end Kraken.X64
+
+open Kraken.X64 (Operation)
 
 -- The non-v* variants take SSE registers only.
 -- Unless noted otherwise, a leading `n : Width` is the width of the packed lanes, which the mnemonic

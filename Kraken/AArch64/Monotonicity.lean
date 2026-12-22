@@ -4,6 +4,7 @@ public import Kraken.AArch64.LabelSet
 public import Kraken.AArch64.Semantics
 
 open Kraken (Labels)
+open Kraken.AArch64 (Operation)
 
 variable {L₁ L₂ : Labels} (hL : L₁ ⊆ L₂)
 include hL
@@ -87,9 +88,9 @@ theorem AddrOrLit.interpLoad_mono {w : MemWidth} (expr : AddrOrLit)
   | addr a => exact AddrExpr.interpLoad_mono hL a hb s p ret
   | lit l => exact Literal.interpLoad_mono hL l hb s p ret
 
-theorem Operation.interp_mono {w : RegWidth} (i : Operation w)
+theorem Kraken.AArch64.Operation.interp_mono {w : RegWidth} (i : Operation w)
     (hb : ∀ l ∈ i.usedLabels, (L₁.label? l).isSome) (p : Std.Rco Int64) (s : MachineData)
-    (next : MachineData → Effects) (jmp : Int64 → MachineData → Effects) :
+    (next : MachineData → _root_.Effects) (jmp : Int64 → MachineData → _root_.Effects) :
     @Operation.interp L₁ w i p s next jmp = @Operation.interp L₂ w i p s next jmp := by
   cases i with
   | ADR _ target | ADRP _ target =>
@@ -109,7 +110,7 @@ theorem Instr.interp_mono (i : Instr) (hb : ∀ l ∈ i.usedLabels, (L₁.label?
     (s : MachineData) (p : Std.Rco Int64) (next : MachineData → Effects)
     (jmp : Int64 → MachineData → Effects) :
     @Instr.interp L₁ i s p next jmp = @Instr.interp L₂ i s p next jmp := by
-  simp only [Instr.interp, Operation.interp_mono hL i.operation hb]
+  simp only [Instr.interp, Kraken.AArch64.Operation.interp_mono hL i.operation hb]
 
 theorem Directive.interp_mono (d : Directive) (hb : ∀ l ∈ d.usedLabels, (L₁.label? l).isSome)
     (s : MachineData) (p : Std.Rco Int64) (next : MachineData → Effects)

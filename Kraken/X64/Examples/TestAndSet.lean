@@ -16,6 +16,7 @@ no turn falls between its read and its write. A load and then a store, as in `cm
 
 open Kraken (Labels)
 open Kraken.X64.Parser
+open Kraken.X64 (Operation)
 
 public section
 

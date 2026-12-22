@@ -4,6 +4,8 @@ public import Kraken.X64.Syntax
 
 @[expose] public section
 
+open Kraken.X64 (Operation)
+
 def ConstExpr.usedLabels : ConstExpr → List Label
   | .label l => [l]
   | .int64 _ | .after_current_instruction => []
@@ -36,7 +38,7 @@ def RelRegOrMem.usedLabels : RelRegOrMem → List Label
   | .reg _ => []
   | .mem a => a.usedLabels
 
-def Operation.usedLabels {w} : Operation w → List Label
+def Kraken.X64.Operation.usedLabels {w} : Operation w → List Label
   | .mov d o | .add d o | .adc d o | .sub d o | .sbb d o | .and d o | .or d o | .xor d o
   | .cmp d o | .test d o | .bt d o | .bts d o | .btr d o | .btc d o => d.usedLabels ++ o.usedLabels
   | .movsx d m | .movzx d m => d.usedLabels ++ m.usedLabels

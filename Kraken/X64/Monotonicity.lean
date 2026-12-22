@@ -4,6 +4,7 @@ public import Kraken.X64.LabelSet
 public import Kraken.X64.Semantics
 
 open Kraken (Labels)
+open Kraken.X64 (Operation)
 
 variable {L₁ L₂ : Labels} (hL : L₁ ⊆ L₂)
 include hL
@@ -137,9 +138,9 @@ theorem MachineData.bitTest_mono {w} [AddressSize] (s : MachineData) (dst : RegO
   | mem a =>
     simp only [MachineData.bitTest, Operand.interp_mono hL src hs, AddrExpr.interp_mono hL a hd]
 
-theorem Operation.interp_mono [address_size : AddressSize] {w} (i : Operation w)
+theorem Kraken.X64.Operation.interp_mono [address_size : AddressSize] {w} (i : Operation w)
     (hb : ∀ l ∈ i.usedLabels, (L₁.label? l).isSome) (p : Std.Rco Int64) (s : MachineData)
-    (next : MachineData → Effects) (jmp : Int64 → MachineData → Effects) :
+    (next : MachineData → _root_.Effects) (jmp : Int64 → MachineData → _root_.Effects) :
     @Operation.interp L₁ _ w i p s next jmp = @Operation.interp L₂ _ w i p s next jmp := by
   cases i <;> (try cases ‹Option (Dst w)›)
   case xchg dst src =>
@@ -174,7 +175,7 @@ theorem Instr.interp_mono (i : Instr) (hb : ∀ l ∈ i.usedLabels, (L₁.label?
     @Instr.interp L₁ i s p next jmp = @Instr.interp L₂ i s p next jmp := by
   cases i with
   | regular a _ op =>
-    simp only [Instr.interp, Operation.interp_mono hL (address_size := ⟨a⟩) op hb]
+    simp only [Instr.interp, Kraken.X64.Operation.interp_mono hL (address_size := ⟨a⟩) op hb]
   | avx a _ op =>
     simp only [Instr.interp, AvxOperation.interp_mono hL (address_size := ⟨a⟩) op hb]
 

@@ -14,6 +14,7 @@ meta import Kraken.X64.PrintATT
 
 section Tests
 open Lean Meta Kraken.X64.Parser
+open Kraken.X64 (Operation)
 
 open Instr Operand Reg Kraken
 

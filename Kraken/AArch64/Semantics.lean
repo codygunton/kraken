@@ -12,6 +12,8 @@ meta import Lean.Elab.Deriving.ToExpr
 
 @[expose] public section
 
+open Kraken.AArch64 (Operation)
+
 -- injective coercions only
 attribute [-instance] BitVec.instNatCast
 attribute [-instance] BitVec.instIntCast
@@ -450,10 +452,11 @@ def StatusFlags.ofNat (nzcv : Nat) : StatusFlags :=
     (dst &&& ~~~mask) ||| field
 
 set_option maxHeartbeats 1000000
-@[kstep] def Operation.interp [Labels]
+@[kstep] def Kraken.AArch64.Operation.interp [Labels]
   {w} (i : Operation w) (p : Std.Rco Int64) (s : MachineData)
-  (next : MachineData → Effects) (jmp : Int64 → MachineData → Effects) : Effects :=
-  match (generalizing := false) (motive := Operation w → Effects) i with
+  (next : MachineData → _root_.Effects) (jmp : Int64 → MachineData → _root_.Effects) :
+    _root_.Effects :=
+  match (generalizing := false) (motive := Operation w → _root_.Effects) i with
   | .LDR dst src => src.interpLoad s p (fun val s => s.setRegOrZr dst val next)
   | .STR src dst => dst.interpStore s p (s.regs.getRegOrZr src) next
   | .LDUR dst src => src.interpLoad s p (fun val s => s.setRegOrZr dst val next)

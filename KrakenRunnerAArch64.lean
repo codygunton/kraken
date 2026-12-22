@@ -22,6 +22,7 @@ import Kraken.Fuzzer
 meta import Kraken.Fuzzer
 
 open Lean Kraken.Fuzzer
+open Kraken.AArch64 (Operation)
 
 structure StateSummary where
   regs : List (String × UInt64)
