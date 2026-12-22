@@ -58,9 +58,9 @@ error: Application type mismatch: The argument
 has type
   (Eq (UInt64.At 0 addr) ⋆ (Eq (v.At (addr + 8#64)) ⋆ R)) m
 but is expected to have type
-  (Eq (v.At (addr + 8#64)) ⋆ ?m.46) m
+  (Eq (v.At (addr + 8#64)) ⋆ ?_) m
 in the application
-  Exists.intro ?m.46 h
+  Exists.intro ?_ h
 
 Note: The following definitions were not unfolded because their definition is not exposed:
   List.At ↦ 4
@@ -76,6 +76,8 @@ h : (Eq (UInt64.At 0 addr) ⋆ (Eq (v.At (addr + 8#64)) ⋆ R)) m
 -/
 #guard_msgs in
 set_option maxHeartbeats 1000 in
+-- Metavariables print as `?_`: their numbers differ between Lean versions.
+set_option pp.mvars false in
 example (v : UInt64) (addr : BitVec 64) (R : Mem 64 → Prop) (m : Mem 64)
     (h : (Eq ((0 : UInt64).At addr) ⋆ (Eq (v.At (addr + 8#64)) ⋆ R)) m) :
     ∃ R', (Eq (v.At (addr + 8#64)) ⋆ R') m := by

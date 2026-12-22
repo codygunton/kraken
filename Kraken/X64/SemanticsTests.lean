@@ -149,10 +149,12 @@ private def callsTo (i : Instr) (target : Int64) : Bool :=
 
 /-! A vector has no lanes as wide as itself. -/
 
+-- The substring stops at `grind`: Lean v4.36 reports "`grind` failed" and its goal, v4.37 "`grind`
+-- has failed".
 /--
 error: could not synthesize default value for parameter 'h' using tactics
 ---
-error: `grind` has failed
+error: `grind`
 -/
 #guard_msgs (substring := true) in
 example (x : BitVec 128) := x.toLanes .W128 (simdW := .W128)
