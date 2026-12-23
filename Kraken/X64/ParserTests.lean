@@ -1179,6 +1179,17 @@ vpunpckhdq (%rax), %xmm7, %xmm8
 vpunpckhqdq %ymm9, %ymm10, %ymm11
 vperm2i128 $0x20, %ymm1, %ymm2, %ymm3
 vperm2i128 $0x31, (%rax), %ymm4, %ymm5
+vpcmpeqb %ymm1, %ymm2, %ymm3
+vpcmpeqw (%rax), %xmm4, %xmm5
+vpcmpeqq 32(%rsp), %ymm6, %ymm7
+vpcmpgtb %xmm1, %xmm2, %xmm3
+vpcmpgtd (%rax), %ymm4, %ymm5
+vpcmpgtq %ymm6, %ymm7, %ymm8
+vpmovmskb %ymm0, %eax
+vmovmskps %xmm1, %r8d
+vmovmskpd %ymm2, %ecx
+vptest %ymm1, %ymm0
+vptest (%rax), %xmm2
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -1444,6 +1455,41 @@ info: ⸨prog|
 ⸩
 
 end unpack
+
+section compare_and_mask
+
+#guard ⸨instr| vpcmpeqb %ymm1, %ymm2, %ymm3 ⸩ =
+  Instr.avx .W64 .W256 (.vpcmpeq .W8 (.avx (.ymm .mm3)) (.avx (.ymm .mm2)) (.avx (.ymm .mm1)))
+#guard ⸨instr| vpcmpgtq (%rax), %xmm4, %xmm5 ⸩ =
+  Instr.avx .W64 .W128 (.vpcmpgt .W64 (.avx (.xmm .mm5)) (.avx (.xmm .mm4))
+    (.mem { base := some (.reg .rax), idx := none, disp := .int64 0 }))
+#guard ⸨instr| vpmovmskb %ymm0, %eax ⸩ =
+  Instr.avx .W64 .W256 (.vmovmsk .W8 (.low .rax .W32) (.ymm .mm0))
+#guard ⸨instr| vptest %ymm1, %ymm0 ⸩ =
+  Instr.avx .W64 .W256 (.vptest (.avx (.ymm .mm0)) (.avx (.ymm .mm1)))
+
+/-- error: type error: w32 != w64 -/
+#guard_msgs in
+#check ⸨prog| vpmovmskb %ymm0, %rax ⸩
+
+/--
+info: ⸨prog|
+  vpcmpeqb %ymm1, %ymm2, %ymm3
+  vpcmpgtq 32(%rsp), %xmm4, %xmm5
+  vpmovmskb %xmm0, %eax
+  vmovmskpd %ymm2, %r9d
+  vptest (%rax), %ymm0⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vpcmpeqb %ymm1, %ymm2, %ymm3
+  vpcmpgtq 32(%rsp), %xmm4, %xmm5
+  vpmovmskb %xmm0, %eax
+  vmovmskpd %ymm2, %r9d
+  vptest (%rax), %ymm0
+⸩
+
+end compare_and_mask
 
 section nop_and_align
 

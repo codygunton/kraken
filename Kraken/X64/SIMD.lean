@@ -163,6 +163,11 @@ def BitVec.alignBytes {w : Nat} (hi lo : BitVec w) (imm : BitVec 8) : BitVec w :
 def BitVec.blendWords {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
   BitVec.ofLanes w 16 fun i => if imm.getLsbD (i % 8) then b.lane 16 i else a.lane 16 i
 
+/-- The top bit of each lane of `c` bits of `x`, the lowest lane's in bit 0. -/
+def BitVec.signBits {w : Nat} (c : Nat) (x : BitVec w) : BitVec 32 :=
+  (List.range (w / c)).foldl
+    (fun acc i => acc ||| (BitVec.ofBool (x.lane c i).msb).setWidth 32 <<< i) 0#32
+
 /-- Each lane of `laneW` bits of `a`, mapped by `f`. -/
 def BitVec.mapLanes {simdW : AvxWidth} (laneW : LaneWidth)
     (f : BitVec laneW.bits → BitVec laneW.bits) (a : BitVec simdW.bits)
