@@ -400,6 +400,10 @@ syntax &"sha256msg2" : x64_avx_op
 declare_syntax_cat x64_avx_imm_op (behavior := both)
 /-- Shuffle packed doublewords (SSE2). -/
 syntax &"pshufd" : x64_avx_imm_op
+/-- Shuffle the packed words of the low quadword of each 16-byte block (SSE2). -/
+syntax &"pshuflw" : x64_avx_imm_op
+/-- Shuffle the packed words of the high quadword of each 16-byte block (SSE2). -/
+syntax &"pshufhw" : x64_avx_imm_op
 /-- Packed align right (SSSE3). -/
 syntax &"palignr" : x64_avx_imm_op
 /-- Variable blend packed words (SSE4.1). -/
@@ -413,6 +417,10 @@ syntax_affixed (suffixes := avx_bwdq) "padd" : x64_avx_lane_op
 syntax_affixed (suffixes := avx_unpack) "punpckl" : x64_avx_lane_op
 /-- Unpack and interleave the high-order elements of the destination and the source (SSE2). -/
 syntax_affixed (suffixes := avx_unpack) "punpckh" : x64_avx_lane_op
+/-- Compare packed integers for equality (SSE2, SSE4.1 for `pcmpeqq`). -/
+syntax_affixed (suffixes := avx_bwdq) "pcmpeq" : x64_avx_lane_op
+/-- Compare packed signed integers for greater than (SSE2, SSE4.2 for `pcmpgtq`). -/
+syntax_affixed (suffixes := avx_bwdq) "pcmpgt" : x64_avx_lane_op
 
 /-- Lane-suffixed AVX 3-operand vector instruction mnemonics (`src2, src1, dst`). -/
 declare_syntax_cat x64_avx3_lane_op (behavior := both)
@@ -480,6 +488,22 @@ syntax &"vpmovmskb" : x64_vmovmsk_op
 syntax &"vmovmskps" : x64_vmovmsk_op
 /-- Double-precision sign mask. -/
 syntax &"vmovmskpd" : x64_vmovmsk_op
+
+/-- Legacy SSE sign mask mnemonics (`src, dst`). -/
+declare_syntax_cat x64_movmsk_op (behavior := both)
+/-- Byte sign mask (SSE2). -/
+syntax &"pmovmskb" : x64_movmsk_op
+/-- Single-precision sign mask (SSE). -/
+syntax &"movmskps" : x64_movmsk_op
+/-- Double-precision sign mask (SSE2). -/
+syntax &"movmskpd" : x64_movmsk_op
+
+/-- Packed bit test mnemonics (`src, dst`), on the sign bits of the lanes only. -/
+declare_syntax_cat x64_vtest_op (behavior := both)
+/-- Test the sign bits of packed single-precision lanes. -/
+syntax &"vtestps" : x64_vtest_op
+/-- Test the sign bits of packed double-precision lanes. -/
+syntax &"vtestpd" : x64_vtest_op
 
 /-- VEX 32/64-bit transfer mnemonics (`vmovd`, `vmovq`). -/
 declare_syntax_cat x64_vmov_gp_op (behavior := both)
@@ -621,6 +645,8 @@ syntax withPosition(x64_sse_shift_op ppSpace lineEq x64_avx_shift_count ", " lin
 syntax withPosition(x64_avx_shift_op ppSpace lineEq x64_avx_shift_count ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(x64_avx3_imm_op ppSpace lineEq x64_imm ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax withPosition(x64_vmovmsk_op ppSpace lineEq x64_avx_reg ", " lineEq x64_reg) : x64_instr
+syntax withPosition(x64_movmsk_op ppSpace lineEq x64_avx_reg ", " lineEq x64_reg) : x64_instr
+syntax withPosition(x64_vtest_op ppSpace lineEq x64_avx_operand ", " lineEq x64_avx_operand) : x64_instr
 syntax (priority := low) withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_avx_reg) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_avx_reg ", " lineEq x64_operand) : x64_instr
 syntax withPosition(x64_vmov_gp_op ppSpace lineEq x64_operand ", " lineEq x64_avx_reg) : x64_instr

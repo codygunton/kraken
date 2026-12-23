@@ -228,6 +228,13 @@ def laneSuffix : Width → String | .W8 => "b" | .W16 => "w" | .W32 => "d" | .W6
 def vmovmskName : Width → String
   | .W32 => "vmovmskps" | .W64 => "vmovmskpd" | _ => "vpmovmskb"
 
+/-- The mnemonic of a legacy SSE sign mask of `n`-bit lanes. -/
+def movmskName : Width → String
+  | .W32 => "movmskps" | .W64 => "movmskpd" | _ => "pmovmskb"
+
+/-- The mnemonic suffix of `vtestps` (32-bit lanes) or `vtestpd` (64-bit lanes). -/
+def vtestSuffix : Width → String | .W64 => "pd" | _ => "ps"
+
 /-- The mnemonic suffix of an unpack of `n`-bit lanes: the lane width, then that of a pair of lanes. -/
 def unpackSuffix : Width → String | .W8 => "bw" | .W16 => "wd" | .W32 => "dq" | .W64 => "qdq"
 
@@ -252,6 +259,11 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
   | .punpckl n dst src => s!"punpckl{unpackSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
   | .punpckh n dst src => s!"punpckh{unpackSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
   | .pshufd dst src imm => s!"pshufd {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .pshuflw dst src imm => s!"pshuflw {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .pshufhw dst src imm => s!"pshufhw {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
+  | .pcmpeq n dst src => s!"pcmpeq{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
+  | .pcmpgt n dst src => s!"pcmpgt{laneSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
+  | .movmsk n dst src => s!"{movmskName n} {dst}, {src}"
   | .palignr dst src imm => s!"palignr {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .pblendw dst src imm => s!"pblendw {dst.toStr addr_w}, {src.toStr addr_w}, {imm.toImmStr}"
   | .vmovdqu dst src => s!"vmovdqu {dst.toStr addr_w}, {src.toStr addr_w}"
@@ -294,6 +306,7 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpcmpgt{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vmovmsk n dst src => s!"{vmovmskName n} {dst}, {src}"
   | .vptest dst src => s!"vptest {dst.toStr addr_w}, {src.toStr addr_w}"
+  | .vtestp n dst src => s!"vtest{vtestSuffix n} {dst.toStr addr_w}, {src.toStr addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where

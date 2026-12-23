@@ -289,6 +289,11 @@ inductive AvxOperation (w : AvxWidth)
   | punpckl (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w)
   | punpckh (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w)
   | pshufd (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | pshuflw (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | pshufhw (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
+  | pcmpeq (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w)
+  | pcmpgt (n : Width) (_ : AvxDst w) (src : AvxRegOrMem w)
+  | movmsk (n : Width) (_ : Reg .W32) (src : AvxReg w)
   | palignr (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   | pblendw (_ : AvxDst w) (src : AvxRegOrMem w) (imm : ConstExpr)
   -- VEX moves, which clear every bit above what they write
@@ -328,6 +333,7 @@ inductive AvxOperation (w : AvxWidth)
   | vpcmpgt (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vmovmsk (n : Width) (_ : Reg .W32) (src : AvxReg w)
   | vptest (_ : AvxRegOrMem w) (src : AvxRegOrMem w)
+  | vtestp (n : Width) (_ : AvxRegOrMem w) (src : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
