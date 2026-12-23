@@ -268,6 +268,35 @@ private def at0x1008 {w} : AvxRegOrMem w := .mem { base := none, idx := none, di
   | .require_read_access .. => true
   | _ => false
 
+/-! A masked load or store accesses only the memory of the lanes whose mask lane has its top bit
+set, so the other lanes cannot fault. -/
+
+/-- `ymm1` holds the dword mask `[0x80000000, 0, 0xffffffff, 0x7fffffff, 0, 0, 0, 0]`. -/
+private def masked : MachineData :=
+  { s with zmms := { zmm1 := (0x7fffffff_ffffffff_00000000_80000000#128).zeroExtend 512 } }
+
+private def runMasked {w} (op : AvxOperation w) : Effects :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  op.interp ⟨0, 1⟩ masked (fun s => .done ⟨s, 1⟩)
+
+#guard accessChecks (runMasked (w := .W256)
+    (.vpmaskmovLoad .W32 (.ymm .mm0) (.ymm .mm1) { base := none, idx := none, disp := .int64 0x1000 })) ==
+  some ([(0x1000, 0x1004), (0x1008, 0x100c)], [])
+#guard accessChecks (runMasked (w := .W256)
+    (.vpmaskmovStore .W32 { base := none, idx := none, disp := .int64 0x1000 } (.ymm .mm1) (.ymm .mm0))) ==
+  some ([], [(0x1000, 0x1004), (0x1008, 0x100c)])
+-- With an all-zero mask, nothing is accessed, even outside data memory.
+#guard accessChecks (runMasked (w := .W256)
+    (.vpmaskmovLoad .W64 (.ymm .mm0) (.ymm .mm2) { base := none, idx := none, disp := .int64 0x9000 })) ==
+  some ([], [])
+
+/-! `vmovntdq` faults on a memory operand not aligned to its width, like `vmovdqa`. -/
+
+#guard match runAvx (w := .W256) (.vmovntdq at0x1010 (.avx (.ymm .mm0))) with
+  | .gp_unaligned addr bytes => addr == 0x1010 && bytes == 32
+  | _ => false
+
 section nop_and_align
 
 private def nopAlignProg : Program := ⸨prog|

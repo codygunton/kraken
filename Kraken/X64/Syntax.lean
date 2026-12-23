@@ -323,6 +323,10 @@ inductive AvxOperation (w : AvxWidth)
   | vpunpckl (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vpunpckh (n : Width) (_ : AvxDst w) (src1 src2 : AvxRegOrMem w)
   | vperm2i128 (_ : AvxDst .W256) (src1 src2 : AvxRegOrMem .W256) (imm : ConstExpr)
+  -- AVX2 masked moves, and non-temporal stores
+  | vpmaskmovLoad (n : Width) (_ : AvxReg w) (mask : AvxReg w) (src : AddrExpr)
+  | vpmaskmovStore (n : Width) (_ : AddrExpr) (mask : AvxReg w) (src : AvxReg w)
+  | vmovntdq (_ : AvxDst w) (src : AvxRegOrMem w)
   deriving Repr, DecidableEq, Hashable, Lean.ToExpr
 
 inductive Instr
