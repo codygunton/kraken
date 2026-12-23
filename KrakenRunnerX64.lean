@@ -122,6 +122,7 @@ instance : Gen AddrExpr := ⟨oneOf #[gen_ctors% AddrExpr,
 instance : Gen ShiftCountExpr := ⟨gen_ctors% ShiftCountExpr⟩
 instance : Gen RelRegOrMem := ⟨gen_ctors% RelRegOrMem⟩
 instance : Gen PrefetchLevel := ⟨gen_ctors% PrefetchLevel⟩
+instance : Gen FenceKind := ⟨gen_ctors% FenceKind⟩
 instance {w} : Gen (RegOrMem w) := ⟨gen_ctors% RegOrMem⟩
 instance {w} : Gen (Operand w) := ⟨gen_ctors% Operand⟩
 instance {w} : Gen (AvxRegOrMem w) := ⟨gen_ctors% AvxRegOrMem⟩

@@ -79,6 +79,7 @@ def corpus : List String := [
   "a:\nb: ret\n\nc:",
   "prefetcht0 (%rax)", "prefetcht1 64(%rsi,%rcx,4)", "prefetcht2 (%eax)",
   "prefetchnta sym(%rip)", "prefetcht0 16(,%rdx,8)", "prefetchnta 4096",
+  "pause", "lfence", "sfence", "mfence",
   -- AVX
   "movups %xmm0, %xmm1", "vmovups (%rsp), %ymm2", "vmovups %zmm31, 64(%rsp)",
   "movaps %xmm3, %xmm4", "vmovaps %ymm0, %ymm1",

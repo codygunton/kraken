@@ -147,6 +147,8 @@ def operation {w} (aw : Width) (op : Operation w) : String :=
   | .ret => "ret"
   | .nop => "nop"
   | .prefetch h a => s!"prefetch{h} {addr aw a}"
+  | .pause => "pause"
+  | .fence k => s!"{k}fence"
 
 def avxOperation {w} (aw : Width) (op : AvxOperation w) : String :=
   let two (mn : String) {w} (d x : AvxRegOrMem w) := s!"{mn} {avxRm aw x}, {avxRm aw d}"
