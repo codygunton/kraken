@@ -433,6 +433,8 @@ declare_syntax_cat x64_sse_shift_op (behavior := both)
 syntax_affixed (suffixes := avx_wdq) "psll" : x64_sse_shift_op
 /-- Shift packed data right logical (SSE2). -/
 syntax_affixed (suffixes := avx_wdq) "psrl" : x64_sse_shift_op
+/-- Shift packed data right arithmetic (SSE2). -/
+syntax_affixed (suffixes := avx_wdq) "psra" : x64_sse_shift_op
 
 /-- AVX packed shift mnemonics (`count, src, dst`). -/
 declare_syntax_cat x64_avx_shift_op (behavior := both)
@@ -440,6 +442,8 @@ declare_syntax_cat x64_avx_shift_op (behavior := both)
 syntax_affixed (suffixes := avx_wdq) "vpsll" : x64_avx_shift_op
 /-- Shift packed data right logical. -/
 syntax_affixed (suffixes := avx_wdq) "vpsrl" : x64_avx_shift_op
+/-- Shift packed data right arithmetic. -/
+syntax_affixed (suffixes := avx_wdq) "vpsra" : x64_avx_shift_op
 
 /-- AVX 3-operand vector instruction mnemonics (`src2, src1, dst`). -/
 declare_syntax_cat x64_avx3_op (behavior := both)

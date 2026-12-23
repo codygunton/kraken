@@ -697,12 +697,14 @@ def elabAvxLaneImmOp : String → TermElabM Expr
 def elabSseShiftOp : String → TermElabM Expr
   | "psll" => pure (mkConst ``AvxOperation.psll)
   | "psrl" => pure (mkConst ``AvxOperation.psrl)
+  | "psra" => pure (mkConst ``AvxOperation.psra)
   | stem   => throwError "invalid packed shift mnemonic '{stem}'"
 
 /-- The `AvxOperation` constructor for the stem of an `x64_avx_shift_op`. -/
 def elabAvxShiftOp : String → TermElabM Expr
   | "vpsll" => pure (mkConst ``AvxOperation.vpsll)
   | "vpsrl" => pure (mkConst ``AvxOperation.vpsrl)
+  | "vpsra" => pure (mkConst ``AvxOperation.vpsra)
   | stem    => throwError "invalid packed shift mnemonic '{stem}'"
 
 /-- The `AvxOperation` constructor of an `x64_avx3_op`. -/

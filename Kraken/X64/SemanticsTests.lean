@@ -212,6 +212,23 @@ private def at0x1010 {w} : AvxRegOrMem w := .mem { base := none, idx := none, di
   | .require_read_access .. => true
   | _ => false
 
+/-! An arithmetic right shift fills each lane with its sign bit, also for a count of the lane width or more. -/
+
+private def shiftResult {w} (st : MachineData) (op : AvxOperation w) (r : AvxReg .W512) : Option (BitVec 512) :=
+  let : Labels := ⟨fun _ => none⟩
+  let : AddressSize := ⟨.W64⟩
+  match op.interp ⟨0, 1⟩ st (fun s => .done ⟨s, 1⟩) with
+  | .done st => some (st.data.zmms.get r)
+  | _ => none
+
+#guard
+  let st : MachineData := { zmms := ({} : RegZmms).set (.xmm .mm1) 0x80000000_7fffffff_f0000000_00000010#128 }
+  let run (c : Int64) := shiftResult st (w := .W128)
+    (.vpsra .W32 (.avx (.xmm .mm0)) (.avx (.xmm .mm1)) (.imm8 (.int64 c))) (.zmm .mm0)
+  run 4 == some ((0xf8000000_07ffffff_ff000000_00000001#128).zeroExtend 512) &&
+  run 32 == some ((0xffffffff_00000000_ffffffff_00000000#128).zeroExtend 512) &&
+  run 200 == some ((0xffffffff_00000000_ffffffff_00000000#128).zeroExtend 512)
+
 /-! A shift count in memory is 128 bits wide whatever the operation width. -/
 
 #guard accessChecks (runAvx (w := .W512)
