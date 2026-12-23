@@ -1445,6 +1445,79 @@ info: ⸨prog|
 
 end unpack
 
+section scalar_f64_and_integer_multiply
+
+#guard ⸨instr| vaddsd %xmm2, %xmm1, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vaddsd (.xmm .mm0) (.xmm .mm1) (.avx (.xmm .mm2)))
+#guard ⸨instr| vsubsd 8(%rsp), %xmm1, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vsubsd (.xmm .mm0) (.xmm .mm1)
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 8 }))
+#guard ⸨instr| vroundsd $9, %xmm2, %xmm1, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vroundsd (.xmm .mm0) (.xmm .mm1) (.avx (.xmm .mm2)) (.int64 9))
+#guard ⸨instr| vucomisd (%rax), %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vucomisd (.xmm .mm0) (.mem { base := some (.reg .rax), idx := none }))
+#guard ⸨instr| vcvttsd2si %xmm0, %eax ⸩ =
+  Instr.avx .W64 .W128 (.vcvttsd2si .W32 (.low .rax .W32) (.avx (.xmm .mm0)))
+#guard ⸨instr| vcvttsd2siq (%rax), %rbx ⸩ =
+  Instr.avx .W64 .W128 (.vcvttsd2si .W64 (.low .rbx .W64) (.mem { base := some (.reg .rax), idx := none }))
+#guard ⸨instr| vsubpd %ymm2, %ymm1, %ymm0 ⸩ =
+  Instr.avx .W64 .W256 (.vsubpd (.avx (.ymm .mm0)) (.avx (.ymm .mm1)) (.avx (.ymm .mm2)))
+#guard ⸨instr| vpmuludq %ymm2, %ymm1, %ymm0 ⸩ =
+  Instr.avx .W64 .W256 (.vpmuludq (.avx (.ymm .mm0)) (.avx (.ymm .mm1)) (.avx (.ymm .mm2)))
+#guard ⸨instr| vpmulld (%rax), %xmm1, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vpmull .W32 (.avx (.xmm .mm0)) (.avx (.xmm .mm1))
+    (.mem { base := some (.reg .rax), idx := none }))
+#guard ⸨instr| vblendvpd %ymm3, %ymm2, %ymm1, %ymm0 ⸩ =
+  Instr.avx .W64 .W256 (.vblendvp .W64 (.avx (.ymm .mm0)) (.avx (.ymm .mm1)) (.avx (.ymm .mm2)) (.ymm .mm3))
+#guard ⸨instr| vphminposuw %xmm1, %xmm0 ⸩ =
+  Instr.avx .W64 .W128 (.vphminposuw (.avx (.xmm .mm0)) (.avx (.xmm .mm1)))
+#guard ⸨instr| cltq ⸩ = Instr.regular .W64 .W64 .cbw
+#guard ⸨instr| cwtl ⸩ = Instr.regular .W64 .W32 .cbw
+#guard ⸨instr| cbtw ⸩ = Instr.regular .W64 .W16 .cbw
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨instr| vaddsd %ymm2, %ymm1, %ymm0 ⸩
+
+/-- error: type error: w64 != w32 -/
+#guard_msgs in
+#check ⸨instr| vcvttsd2siq %xmm0, %eax ⸩
+
+/--
+info: ⸨prog|
+  vmulsd sym(%rip), %xmm0, %xmm0
+  vdivsd %xmm2, %xmm1, %xmm0
+  vroundsd $1, %xmm0, %xmm0, %xmm0
+  vucomisd sym(%rip), %xmm0
+  vcvttsd2si %xmm1, %rdx
+  vsubpd (%rax), %xmm1, %xmm0
+  vpmuludq %ymm2, %ymm1, %ymm0
+  vpmulld %xmm2, %xmm1, %xmm0
+  vblendvpd %xmm3, (%rax), %xmm1, %xmm0
+  vphminposuw (%rax), %xmm0
+  cltq
+  cwtl
+  cbtw⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vmulsd sym(%rip), %xmm0, %xmm0
+  vdivsd %xmm2, %xmm1, %xmm0
+  vroundsd $1, %xmm0, %xmm0, %xmm0
+  vucomisd sym(%rip), %xmm0
+  vcvttsd2si %xmm1, %rdx
+  vsubpd (%rax), %xmm1, %xmm0
+  vpmuludq %ymm2, %ymm1, %ymm0
+  vpmulld %xmm2, %xmm1, %xmm0
+  vblendvpd %xmm3, (%rax), %xmm1, %xmm0
+  vphminposuw (%rax), %xmm0
+  cltq
+  cwtl
+  cbtw
+⸩
+
+end scalar_f64_and_integer_multiply
+
 section nop_and_align
 
 #guard ⸨prog|

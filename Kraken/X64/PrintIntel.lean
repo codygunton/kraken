@@ -106,6 +106,11 @@ def AvxRegOrMem.toStr {w} (rm : AvxRegOrMem w) (addr_w : Width := .W64) : String
     | .W128 => "XMMWORD PTR " ++ a.toStr addr_w
 instance {w} : ToString (AvxRegOrMem w) where toString rm := rm.toStr
 
+/-- Intel syntax for an `AvxRegOrMem` whose memory form is a 64-bit scalar (`m64`). -/
+def AvxRegOrMem.toStr64 {w} (rm : AvxRegOrMem w) (addr_w : Width := .W64) : String := match rm with
+  | .avx r => ToString.toString r
+  | .mem a => "QWORD PTR " ++ a.toStr addr_w
+
 def Operand.toStr {w} (op : Operand w) (addr_w : Width := .W64) : String := match op with
   | .regOrMem rm => rm.toStr addr_w
   | .imm v => v.toImmStr
@@ -157,6 +162,7 @@ def Operation.toStr {w} (op : Operation w) (addr_w : Width := .W64) : String := 
   | .stos rep => s!"{stringPrefix addr_w rep}stos{stringSuffix w}"
   | .setcc cc dst => s!"set{cc} {dst.toStr addr_w}"
   | .cmovcc cc dst src => s!"cmov{cc} {dst}, {src.toStr addr_w}"
+  | .cbw => match w with | .W8 => "cnb" | .W16 => "cbw" | .W32 => "cwde" | .W64 => "cdqe"
   | .lea dst src => s!"lea {dst}, {src.toStr addr_w}"
   | .add dst src => s!"add {dst.toStr addr_w}, {src.toStr addr_w}"
   | .adc dst src => s!"adc {dst.toStr addr_w}, {src.toStr addr_w}"
@@ -227,6 +233,9 @@ def laneSuffix : Width → String | .W8 => "b" | .W16 => "w" | .W32 => "d" | .W6
 /-- The mnemonic suffix of an unpack of `n`-bit lanes: the lane width, then that of a pair of lanes. -/
 def unpackSuffix : Width → String | .W8 => "bw" | .W16 => "wd" | .W32 => "dq" | .W64 => "qdq"
 
+/-- The mnemonic suffix of packed floating-point `n`-bit lanes. The parser accepts only `ps` and `pd`. -/
+def floatSuffix : Width → String | .W8 => "pb" | .W16 => "ph" | .W32 => "ps" | .W64 => "pd"
+
 def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : String := match op with
   | .movups dst src => s!"movups {dst.toStr addr_w}, {src.toStr addr_w}"
   | .vmovups dst src => s!"vmovups {dst.toStr addr_w}, {src.toStr addr_w}"
@@ -284,6 +293,20 @@ def AvxOperation.toStr {w} (op : AvxOperation w) (addr_w : Width := .W64) : Stri
     s!"vpunpckh{unpackSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
   | .vperm2i128 dst a b imm =>
     s!"vperm2i128 {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {imm.toImmStr}"
+  | .vaddsd dst a b => s!"vaddsd {dst}, {a}, {b.toStr64 addr_w}"
+  | .vsubsd dst a b => s!"vsubsd {dst}, {a}, {b.toStr64 addr_w}"
+  | .vmulsd dst a b => s!"vmulsd {dst}, {a}, {b.toStr64 addr_w}"
+  | .vdivsd dst a b => s!"vdivsd {dst}, {a}, {b.toStr64 addr_w}"
+  | .vroundsd dst a b imm => s!"vroundsd {dst}, {a}, {b.toStr64 addr_w}, {imm.toImmStr}"
+  | .vucomisd a b => s!"vucomisd {a}, {b.toStr64 addr_w}"
+  | .vcvttsd2si _ dst a => s!"vcvttsd2si {dst}, {a.toStr64 addr_w}"
+  | .vsubpd dst a b => s!"vsubpd {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpmuludq dst a b => s!"vpmuludq {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vpmull n dst a b =>
+    s!"vpmull{laneSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}"
+  | .vblendvp n dst a b m =>
+    s!"vblendv{floatSuffix n} {dst.toStr addr_w}, {a.toStr addr_w}, {b.toStr addr_w}, {m}"
+  | .vphminposuw dst src => s!"vphminposuw {dst.toStr addr_w}, {src.toStr addr_w}"
 instance {w} : ToString (Operation w) where toString op := op.toStr
 
 instance : ToString Instr where
