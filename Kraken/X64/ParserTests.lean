@@ -218,6 +218,19 @@ info: ⸨prog|
 #guard_msgs (whitespace := lax) in
 #check ⸨prog| movq $sym+8, %rax ⸩
 
+-- A relocation modifier on a symbolic immediate is part of the label, as in a memory operand.
+/--
+info: ⸨prog|
+  movq $x@TPOFF, %rax
+  addq $x@TPOFF+8, %rax⸩ : List _root_.Directive
+-/
+#guard_msgs (whitespace := lax) in
+#check ⸨prog| movq $x@TPOFF, %rax; addq $x@TPOFF+8, %rax ⸩
+
+example : ⸨instr| movq $x@TPOFF, %rax ⸩ = ⸨instr| movq $❰.label "x@TPOFF"❱, %rax ⸩ := rfl
+example : ⸨instr| subq $x@TPOFF-8, %rax ⸩ =
+    ⸨instr| subq $❰.sub (.label "x@TPOFF") (.int64 8)❱, %rax ⸩ := rfl
+
 /--
 info: ⸨prog|
   movq sym(%rip), %rax⸩ : List _root_.Directive

@@ -205,6 +205,12 @@ def getAntiquotSym (stx : Syntax) : TermElabM String := withRef stx do
   if name.isAnonymous then throwError "invalid operand"
   pure name.toString
 
+/-- The symbol of a `$sym` operand, or `sym@MOD` for a `$sym@MOD` operand. -/
+def getSymOperand (stx : Syntax) : TermElabM String := withRef stx do
+  match stx with
+  | `(x64_operand| $sym:x64_operand@$m:x64_ident) => return s!"{← getAntiquotSym sym.raw}@{← getAsmIdent m}"
+  | _ => getAntiquotSym stx
+
 /-- Elaborate an `x64_imm` (`$const` or `$sym` antiquotation) into an `Expr` of type `ConstExpr`. -/
 def elabImm (stx : TSyntax `x64_imm) : TermElabM Expr := withRef stx do
   if stx.raw.isAntiquot then
@@ -419,17 +425,19 @@ def elabOperand (stx : TSyntax `x64_operand) : X64ElabM Expr := withRef stx do
   | `(x64_operand| $rm:x64_reg_or_mem) => mkAppWidth (mkConst ``Operand.regOrMem) #[← elabRegOrMem rm]
   | `(x64_operand| $i:x64_imm) => imm (← elabImm i)
   | `(x64_operand| ❰ $t ❱) => elabAntiquot t (← mkAppWidth (mkConst ``Operand))
-  -- `$sym ± n` / `$sym - b`: the left operand is the `$sym` antiquotation node (see the grammar).
+  -- `$sym@MOD`, `$sym ± n` / `$sym - b`: the left operand is the `$sym` antiquotation node, or for an
+  -- offset a `$sym@MOD` node (see the grammar).
+  | `(x64_operand| $_:x64_operand@$_:x64_ident) => imm (toExpr (ConstExpr.label (← getSymOperand stx)))
   | `(x64_operand| $sym:x64_operand + $n:num) =>
-    let s ← getAntiquotSym sym.raw
+    let s ← getSymOperand sym.raw
     let i ← withRef n <| Int64.ofNatNoOverflow (getAsmNat n)
     imm (toExpr (ConstExpr.add (.label s) (.int64 i)))
   | `(x64_operand| $sym:x64_operand - $n:num) =>
-    let s ← getAntiquotSym sym.raw
+    let s ← getSymOperand sym.raw
     let i ← withRef n <| Int64.ofNatNoOverflow (getAsmNat n)
     imm (toExpr (ConstExpr.sub (.label s) (.int64 i)))
   | `(x64_operand| $sym:x64_operand - $b:x64_ident) =>
-    let s := toExpr (ConstExpr.label (← getAntiquotSym sym.raw))
+    let s := toExpr (ConstExpr.label (← getSymOperand sym.raw))
     imm (mkApp2 (mkConst ``ConstExpr.sub) s (← elabConstExprIdent b))
   | _ => throwError "invalid operand"
 
