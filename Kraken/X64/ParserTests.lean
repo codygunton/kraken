@@ -1179,6 +1179,19 @@ vpunpckhdq (%rax), %xmm7, %xmm8
 vpunpckhqdq %ymm9, %ymm10, %ymm11
 vperm2i128 $0x20, %ymm1, %ymm2, %ymm3
 vperm2i128 $0x31, (%rax), %ymm4, %ymm5
+vpextrb $1, %xmm0, %eax
+vpextrb $15, %xmm1, -1(%rbp)
+vpextrw $7, %xmm2, %ecx
+vpextrd $3, %xmm3, %r10d
+vpextrq $1, %xmm15, %rax
+vpextrq $1, %xmm4, 8(%rsp)
+vextractps $2, %xmm0, %r10d
+vextractps $1, %xmm5, 4(%rsp)
+vpinsrb $9, %eax, %xmm1, %xmm2
+vpinsrw $2, (%rax), %xmm1, %xmm2
+vpinsrd $1, %ebx, %xmm0, %xmm0
+vpinsrq $1, %r10, %xmm9, %xmm10
+vpinsrq $1, -8(%rbx,%rax), %xmm3, %xmm3
 ⸩
   ].allM agreesWithCombinatorParser
 
@@ -1444,6 +1457,58 @@ info: ⸨prog|
 ⸩
 
 end unpack
+
+section gp_lanes
+
+-- A general-purpose register keeps its own width; memory is as wide as a lane.
+#guard ⸨instr| vpextrb $1, %xmm0, %eax ⸩ =
+  Instr.avx .W64 .W128 (.vpextr .W8 (.reg (.low .rax .W32)) (.xmm .mm0) (.int64 1))
+#guard ⸨instr| vpextrb $1, %xmm0, -1(%rbp) ⸩ =
+  Instr.avx .W64 .W128 (.vpextr .W8 (dw := .W8)
+    (.mem { base := some (.reg .rbp), idx := none, disp := .int64 (-1) }) (.xmm .mm0) (.int64 1))
+#guard ⸨instr| vpextrq $1, %xmm15, %rax ⸩ =
+  Instr.avx .W64 .W128 (.vpextr .W64 (.reg (.low .rax .W64)) (.xmm .mm15) (.int64 1))
+#guard ⸨instr| vextractps $1, %xmm0, %r10d ⸩ =
+  Instr.avx .W64 .W128 (.vextractps (.reg (.low .r10 .W32)) (.xmm .mm0) (.int64 1))
+#guard ⸨instr| vextractps $1, %xmm0, 4(%rsp) ⸩ =
+  Instr.avx .W64 .W128 (.vextractps (dw := .W32)
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 4 }) (.xmm .mm0) (.int64 1))
+#guard ⸨instr| vpinsrd $1, %ebx, %xmm0, %xmm2 ⸩ =
+  Instr.avx .W64 .W128 (.vpinsr .W32 (.xmm .mm2) (.xmm .mm0) (.reg (.low .rbx .W32)) (.int64 1))
+#guard ⸨instr| vpinsrq $1, 8(%rsp), %xmm3, %xmm4 ⸩ =
+  Instr.avx .W64 .W128 (.vpinsr .W64 (sw := .W64) (.xmm .mm4) (.xmm .mm3)
+    (.mem { base := some (.reg .rsp), idx := none, disp := .int64 8 }) (.int64 1))
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vpextrq $1, %ymm0, %rax ⸩
+
+/-- error: type error: w128 != w256 -/
+#guard_msgs in
+#check ⸨prog| vpinsrq $1, %rax, %ymm0, %ymm1 ⸩
+
+/--
+info: ⸨prog|
+  vpextrb $15, %xmm1, -1(%rbp)
+  vpextrw $7, %xmm2, %ecx
+  vpextrd $3, %xmm3, %r10d
+  vpextrq $1, %xmm4, 8(%rsp)
+  vextractps $2, %xmm0, %r10d
+  vpinsrb $9, %eax, %xmm1, %xmm2
+  vpinsrq $1, -8(%rbx, %rax), %xmm3, %xmm3⸩ : List _root_.Directive
+-/
+#guard_msgs in
+#check ⸨prog|
+  vpextrb $15, %xmm1, -1(%rbp)
+  vpextrw $7, %xmm2, %ecx
+  vpextrd $3, %xmm3, %r10d
+  vpextrq $1, %xmm4, 8(%rsp)
+  vextractps $2, %xmm0, %r10d
+  vpinsrb $9, %eax, %xmm1, %xmm2
+  vpinsrq $1, -8(%rbx,%rax), %xmm3, %xmm3
+⸩
+
+end gp_lanes
 
 section nop_and_align
 

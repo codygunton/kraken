@@ -1050,6 +1050,22 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a.permute2Halves b ((imm.interp! p).toBitVec.take 8)) p next))
+  -- The low bits of the immediate pick the lane, among the `128 / n` of the xmm register. A lane
+  -- written to a general-purpose register is zero-extended (Intel SDM Vol. 2B, 4.3, PEXTRB/PEXTRD/
+  -- PEXTRQ and PEXTRW; Vol. 2A, 3.3, EXTRACTPS); one read from it is its low `n` bits, and the VEX
+  -- form clears the bits from 128 up (Vol. 2B, 4.3, PINSRB/PINSRD/PINSRQ and PINSRW).
+  | .vpextr n dst src imm =>
+    let index := ((imm.interp! p).toBitVec.take 8).toNat % (128 / n.bits)
+    s.set dst (((s.zmms.get src).lane n.bits index).zeroExtend _) p next
+  | .vextractps dst src imm =>
+    let index := ((imm.interp! p).toBitVec.take 8).toNat % 4
+    s.set dst (((s.zmms.get src).lane 32 index).zeroExtend _) p next
+  | .vpinsr n dst src1 src2 imm =>
+    src2.interp s p (fun v s =>
+      let index := ((imm.interp! p).toBitVec.take 8).toNat % (128 / n.bits)
+      let a := s.zmms.get src1
+      next (s.setAvxReg dst
+        (BitVec.ofLanes 128 n.bits fun i => if i == index then v.zeroExtend _ else a.lane n.bits i)))
 
 @[kstep]
 def Instr.interp [Labels]

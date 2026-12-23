@@ -746,6 +746,13 @@ def evalVmovGpWidth (stx : TSyntax `x64_vmov_gp_op) : TermElabM Width := withRef
   | `(x64_vmov_gp_op| vmovq) => pure .W64
   | _                        => throwError "invalid VEX scalar move mnemonic"
 
+/-- The width of the general-purpose operand of a transfer to or from an `n`-bit lane: that of its
+    register, or `n` in memory. -/
+def gpLaneWidth? (stx : TSyntax `x64_operand) (n : Width) : Option Width :=
+  match stx with
+  | `(x64_operand| $_:x64_reg) => none
+  | _ => some n
+
 /-- The `Operation` constructor for the stem of an `x64_shift_op`. -/
 def elabShiftOp : String → TermElabM Expr
   | "shl" | "sal" => pure (mkConst ``Operation.shl)
@@ -965,6 +972,27 @@ def elabInstr (stx : TSyntax `x64_instr) : TermElabM Expr := withRef stx do
       let (src, _) ← withOperandWidth (some n) (elabRegOrMemOperand src)
       let dst ← elabAvxReg dst
       mkAppWidth (mkConst ``AvxOperation.vmovIn) #[toExpr n, dst, src]
+  | `(x64_instr| vextractps $imm:x64_imm, $src:x64_avx_reg, $dst:x64_operand) =>
+    mkAvxInstr (width? := some .W128) do
+      let imm ← elabImm imm
+      let src ← elabAvxReg src
+      let (dst, dw) ← withOperandWidth (gpLaneWidth? dst .W32) (elabRegOrMemOperand dst)
+      mkAppWidth (mkConst ``AvxOperation.vextractps) #[dw, dst, src, imm]
+  | `(x64_instr| $op:x64_avx_extract_gp_op $imm:x64_imm, $src:x64_avx_reg, $dst:x64_operand) =>
+    let (_, n) ← splitLaneSuffixed op
+    mkAvxInstr (width? := some .W128) do
+      let imm ← elabImm imm
+      let src ← elabAvxReg src
+      let (dst, dw) ← withOperandWidth (gpLaneWidth? dst n) (elabRegOrMemOperand dst)
+      mkAppWidth (mkConst ``AvxOperation.vpextr) #[toExpr n, dw, dst, src, imm]
+  | `(x64_instr| $op:x64_avx_insert_gp_op $imm:x64_imm, $src2:x64_operand, $src1:x64_avx_reg, $dst:x64_avx_reg) =>
+    let (_, n) ← splitLaneSuffixed op
+    mkAvxInstr (width? := some .W128) do
+      let imm ← elabImm imm
+      let (src2, sw) ← withOperandWidth (gpLaneWidth? src2 n) (elabRegOrMemOperand src2)
+      let src1 ← elabAvxReg src1
+      let dst ← elabAvxReg dst
+      mkAppWidth (mkConst ``AvxOperation.vpinsr) #[toExpr n, sw, dst, src1, src2, imm]
   | `(x64_instr| vzeroupper) =>
     pure (toExpr (Instr.avx .W64 .W128 .vzeroupper))
   | `(x64_instr| $op:x64_xchg_op $op1:x64_operand, $op2:x64_operand) =>
