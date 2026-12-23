@@ -652,6 +652,15 @@ private def delabBmi2ShiftOp (stem : String) (aw : Width) : X64DelabM (TSyntax `
   let cnt ← withNaryArg 3 delabReg
   `(x64_instr| $op:x64_bmi2_shift_op $cnt:x64_reg, $src:x64_operand, $dst:x64_reg)
 
+/-- Delaborate a BMI `Operation` constructor taking `(dst src1 : Reg, src2 : RegOrMem)` (`andn`, `pdep`,
+    `pext`). -/
+private def delabBmiRmOp (stem : String) (aw : Width) : X64DelabM (TSyntax `x64_instr) := do
+  let op := mkSuffixed `x64_bmi_rm_op stem ""
+  let dst ← withNaryArg 1 delabReg
+  let src1 ← withNaryArg 2 delabReg
+  let src2 ← withNaryArg 3 (delabRegOrMemOperand aw)
+  `(x64_instr| $op:x64_bmi_rm_op $src2:x64_operand, $src1:x64_reg, $dst:x64_reg)
+
 /-- Delaborate an `Operation w` inside `Instr.regular aw w op` into an `x64_instr`. -/
 private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax `x64_instr) := do
   let sfx := widthSuffix w?
@@ -679,6 +688,7 @@ private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax
   | Operation.bsf    _ _ _ => delabRmRegOp "bsf"    aw
   | Operation.bsr    _ _ _ => delabRmRegOp "bsr"    aw
   | Operation.popcnt _ _ _ => delabRmRegOp "popcnt" aw
+  | Operation.blsr   _ _ _ => delabRmRegOp "blsr"   aw
   -- Conditional move
   | Operation.cmovcc _ ccExpr _ _ =>
     let some cc := evalCondCode? ccExpr | failure
@@ -772,6 +782,10 @@ private def delabOperation (aw : Width) (w? : Option Width) : X64DelabM (TSyntax
   | Operation.shlx _ _ _ _ => delabBmi2ShiftOp "shlx" aw
   | Operation.shrx _ _ _ _ => delabBmi2ShiftOp "shrx" aw
   | Operation.sarx _ _ _ _ => delabBmi2ShiftOp "sarx" aw
+  | Operation.bzhi _ _ _ _ => delabBmi2ShiftOp "bzhi" aw
+  | Operation.andn _ _ _ _ => delabBmiRmOp "andn" aw
+  | Operation.pdep _ _ _ _ => delabBmiRmOp "pdep" aw
+  | Operation.pext _ _ _ _ => delabBmiRmOp "pext" aw
   -- Stack push / pop
   | Operation.push _ _ =>
     let op := mkSuffixed `x64_push_op "push" sfx

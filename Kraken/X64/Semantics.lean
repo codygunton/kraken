@@ -841,6 +841,33 @@ set_option maxHeartbeats 1000000
     let count := (s.regs.get cnt).toNat &&& (match w with | .W64 => 0x3f | _ => 0x1f)
     let v := a.sshiftRight count
     next (s.setReg dst v))
+  | .bzhi dst src idx =>
+    src.interp s p (fun a s =>
+    let n := ((s.regs.get idx).take 8).toNat
+    let v := (a.setWidth n).setWidth w.bits
+    let cf : Bool := w.bits ≤ n
+    let zf := v == 0
+    undefined (fun (status : StatusFlags) =>
+    next { (s.setReg dst v) with status := { status with cf, zf, sf := v.msb, of := false } }))
+  | .andn dst src1 src2 =>
+    src2.interp s p (fun b s =>
+    let v := ~~~(s.regs.get src1) &&& b
+    let zf := v == 0
+    undefined (fun (status : StatusFlags) =>
+    next { (s.setReg dst v) with status := { status with cf := false, zf, sf := v.msb, of := false } }))
+  | .pdep dst src mask =>
+    mask.interp s p (fun m s =>
+    next (s.setReg dst ((s.regs.get src).pdep m)))
+  | .pext dst src mask =>
+    mask.interp s p (fun m s =>
+    next (s.setReg dst ((s.regs.get src).pext m)))
+  | .blsr dst src =>
+    src.interp s p (fun a s =>
+    let v := a &&& (a - 1)
+    let cf := a == 0
+    let zf := v == 0
+    undefined (fun (status : StatusFlags) =>
+    next { (s.setReg dst v) with status := { status with cf, zf, sf := v.msb, of := false } }))
   | .jcc cc l =>
     if cc.interp s.status
     then jmp (label! l) s
