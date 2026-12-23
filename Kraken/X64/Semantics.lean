@@ -876,6 +876,7 @@ set_option maxHeartbeats 1000000
   | .std => next { s with df := true }
   | .nop => next s
   | .prefetch _ _ => next s
+  | .ud2 => .invalid_opcode
 
 -- AVX Operations Interpreter
 def AvxOperation.interp [Labels] [address_size : AddressSize]
