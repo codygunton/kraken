@@ -120,6 +120,13 @@ def corpus : List String := [
   "vpunpcklqdq 32(%rsp), %ymm9, %ymm10", "vpunpckhbw %zmm1, %zmm2, %zmm3", "vpunpckhwd %ymm4, %ymm5, %ymm6",
   "vpunpckhdq (%rax), %xmm7, %xmm8", "vpunpckhqdq %ymm9, %ymm10, %ymm11",
   "vperm2i128 $0x20, %ymm1, %ymm2, %ymm3", "vperm2i128 $0x31, (%rax), %ymm4, %ymm5",
+  "vperm2f128 $0x20, %ymm1, %ymm2, %ymm3", "vperm2f128 $0x31, (%rax), %ymm4, %ymm5",
+  "vpermq $0x4e, %ymm1, %ymm2", "vpermq $0xd8, -32(%r10,%r14), %ymm3",
+  "vpermpd $0x1b, %ymm4, %ymm5", "vpermpd $0x4e, (%rax), %ymm6",
+  "vinserti128 $1, %xmm1, %ymm2, %ymm3", "vinserti128 $0, 16(%rsp), %ymm4, %ymm5",
+  "vinsertf128 $0, %xmm1, %ymm2, %ymm3", "vinsertf128 $1, 16(%rsp), %ymm2, %ymm3",
+  "vextracti128 $1, %ymm2, %xmm3", "vextracti128 $0, %ymm2, 16(%rsp)",
+  "vextractf128 $1, %ymm2, %xmm3", "vextractf128 $0, %ymm2, 16(%rsp)",
   -- data words: a label, a difference of labels, a literal
   ".short sym", "a:\nb:\n  .short b - a", ".short 7",
   ".long sym", "a:\nb:\n  .long b-a", ".long -1",

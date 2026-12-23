@@ -225,3 +225,9 @@ def BitVec.permute2Halves (a b : BitVec 256) (imm : BitVec 8) : BitVec 256 :=
     else match (control.extractLsb' 0 2).toNat with
       | 0 => a0 | 1 => a1 | 2 => b0 | _ => b1
   .ofBitVec128x2 (pick (imm.extractLsb' 0 4), pick (imm.extractLsb' 4 4))
+
+/-- Qwords of `a` picked by `imm`, within each 32-byte block: qword `i` takes bits `2i` and `2i + 1`.
+
+As the imm8 forms of VPERMQ and VPERMPD, in the Intel SDM, Vol. 2C, Chapter 5. -/
+def BitVec.permuteQwords {w : Nat} (a : BitVec w) (imm : BitVec 8) : BitVec w :=
+  BitVec.ofLanes w 64 fun i => a.lane 64 (4 * (i / 4) + (imm.toNat >>> (2 * (i % 4))) % 4)
