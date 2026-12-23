@@ -334,6 +334,14 @@ match o with
   | .avx r => ret (s.zmms.get r) s
   | .mem a => s.loadAvx ((a.interp s.regs p).zeroExtend _) w ret checkAlign
 
+/-- The low `n` bits of a vector register, or the `n` bits in memory at an address. -/
+def AvxRegOrMem.interpLow {w} [Labels] [AddressSize]
+  (n : Width) (o : AvxRegOrMem w) (s : MachineData) (p : Std.Rco Int64)
+  (ret : n.type → MachineData → Effects) :=
+match o with
+  | .avx r => ret ((s.zmms.get r).take n.bits) s
+  | .mem a => s.load ((a.interp s.regs p).zeroExtend _) n ret
+
 @[kstep]
 def MachineData.setReg (s : MachineData) {w} (r : Reg w) (v : w.type) : MachineData :=
   { s with regs := s.regs.set r v }
@@ -1050,6 +1058,16 @@ match i with
     src2.interp s p (fun b s =>
     src1.interp s p (fun a s =>
       s.setAvx dst (a.permute2Halves b ((imm.interp! p).toBitVec.take 8)) p next))
+  -- Intel SDM Vol. 2: VPBROADCAST (with VBROADCASTI128), VBROADCAST, and MOVDDUP, whose 128-bit
+  -- form reads 64 bits.
+  | .vpbroadcast n dst src =>
+    src.interpLow n s p (fun x s => s.setAvx dst (BitVec.ofLanes w.bits n.bits fun _ => x) p next)
+  | .vbroadcastsd dst src =>
+    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes w.bits 64 fun _ => x) p next)
+  | .vbroadcasti128 dst src =>
+    src.interp s p (fun x s => s.setAvx dst (BitVec.ofLanes 256 128 fun _ => x) p next)
+  | .vmovddup dst src =>
+    src.interpLow .W64 s p (fun x s => s.setAvx dst (BitVec.ofLanes 128 64 fun _ => x) p next)
 
 @[kstep]
 def Instr.interp [Labels]

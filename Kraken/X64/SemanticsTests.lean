@@ -453,3 +453,20 @@ private def hasBitTestFlags (i : Instr) (st : MachineData) (cf zf : Bool) : Bool
   let .ok st := (retW wrapping.dmem).run 0 | return false
   return rAddr == 0x2004 && dmem' == s.dmem && wAddr == 0x2004 && v == 1#32 &&
     st.data.dmem == wrapping.dmem && !st.data.status.cf
+
+/-! A broadcast from memory reads only the lane it copies. -/
+
+#guard accessChecks (runAvx (w := .W256) (.vpbroadcast .W8 (.avx (.ymm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1011)], [])
+#guard accessChecks (runAvx (w := .W128) (.vpbroadcast .W16 (.avx (.xmm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1012)], [])
+#guard accessChecks (runAvx (w := .W512) (.vpbroadcast .W32 (.avx (.zmm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1014)], [])
+#guard accessChecks (runAvx (w := .W256) (.vpbroadcast .W64 (.avx (.ymm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+#guard accessChecks (runAvx (w := .W256) (.vbroadcastsd (.avx (.ymm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
+#guard accessChecks (runAvx (w := .W256) (.vbroadcasti128 (.avx (.ymm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1020)], [])
+#guard accessChecks (runAvx (w := .W128) (.vmovddup (.avx (.xmm .mm0)) at0x1010)) ==
+  some ([(0x1010, 0x1018)], [])
