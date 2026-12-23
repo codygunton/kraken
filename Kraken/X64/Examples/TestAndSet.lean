@@ -9,8 +9,9 @@ Two threads run the same test-and-set on one lock word, and a schedule interleav
 exclusion holds if no schedule lets both threads take the lock.
 
 Neither thread owns the lock word, so each access to it is a request, and the schedule serves one
-request per turn. `xchg` with a memory operand is one `nonmem_rmw` request: no turn falls between
-its read and its write. A load and then a store are two requests, with turns between them.
+request per turn. `xchg` with a memory operand, like `lock cmpxchg`, is one `nonmem_rmw` request:
+no turn falls between its read and its write. A load and then a store, as in `cmpxchg` without
+`lock`, are two requests, with turns between them.
 -/
 
 open Kraken (Labels)
@@ -72,6 +73,16 @@ def loadStoreProg : Program := ⸨prog|
   movq (%rdi), %rax
   movq $1, (%rdi)⸩
 
+def lockCmpxchgProg : Program := ⸨prog|
+  movq $0, %rax
+  movq $1, %rcx
+  lock cmpxchgq %rcx, (%rdi)⸩
+
+def cmpxchgProg : Program := ⸨prog|
+  movq $0, %rax
+  movq $1, %rcx
+  cmpxchgq %rcx, (%rdi)⸩
+
 private theorem loadInt_empty (a : BitVec 64) (n : Nat) (h : 0 < n) :
     Mem.loadInt (∅ : DataMem) a n = none := by
   obtain ⟨n, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
@@ -93,6 +104,15 @@ theorem xchg_excludes (schedule : List ThreadId) : race xchgProg schedule ≠ so
 /-- With a load and a store, both threads take the lock if both load before either stores. -/
 theorem loadStore_does_not_exclude : race loadStoreProg [.A, .B, .A, .B] = some (true, true) := by
   simp +decide [loadStoreProg]
+
+/-- With `lock cmpxchg`, no schedule lets both threads take the lock. -/
+theorem lockCmpxchg_excludes (schedule : List ThreadId) :
+    race lockCmpxchgProg schedule ≠ some (true, true) := by
+  rcases schedule with _ | ⟨_ | _, _ | ⟨_ | _, _ | ⟨_ | _, _⟩⟩⟩ <;> simp +decide [lockCmpxchgProg]
+
+/-- With `cmpxchg` without `lock`, both threads take the lock if both load before either stores. -/
+theorem cmpxchg_does_not_exclude : race cmpxchgProg [.A, .B, .A, .B] = some (true, true) := by
+  simp +decide [cmpxchgProg]
 
 end Examples.X64.TestAndSet
 

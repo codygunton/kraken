@@ -202,6 +202,13 @@ def Operation.toStr {w} (op : Operation w) (addr_w : Width := .W64) : String := 
   | .xchg dst src => s!"xchg {dst.toStr addr_w}, {src}"
   | .xadd dst src => s!"xadd {dst.toStr addr_w}, {src}"
   | .cmpxchg dst src => s!"cmpxchg {dst.toStr addr_w}, {src}"
+  | .lock op dst =>
+    let dst := (RegOrMem.mem dst : RegOrMem w).toStr addr_w
+    match op with
+    | .inc => s!"lock inc {dst}"
+    | .dec => s!"lock dec {dst}"
+    | .xadd src => s!"lock xadd {dst}, {src}"
+    | .cmpxchg src => s!"lock cmpxchg {dst}, {src}"
   | .rorx dst src imm => s!"rorx {dst}, {src.toStr addr_w}, {imm.toImmStr}"
   | .shlx dst src cnt => s!"shlx {dst}, {src.toStr addr_w}, {cnt}"
   | .shrx dst src cnt => s!"shrx {dst}, {src.toStr addr_w}, {cnt}"
