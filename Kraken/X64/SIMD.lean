@@ -125,12 +125,6 @@ def BitVec.toBitVec128x2 (x : BitVec 256) : Lanes .W128 .W256 := x.toLanes .W128
 /-- The ymm register's value with the given two 128-bit halves, the low one first. -/
 def BitVec.ofBitVec128x2 (l : Lanes .W128 .W256) : BitVec 256 := l.toBitVec
 
-/-- The dword of `x` that the two-bit `selector` picks. -/
-def BitVec.selectDword (x : BitVec 128) (selector : BitVec 2) : BitVec 32 :=
-  let (x0, x1, x2, x3) := x.toBitVec32x4
-  match selector.toNat with
-  | 0 => x0 | 1 => x1 | 2 => x2 | _ => x3
-
 /-- Lane `i` of `v`, cut into lanes of `c` bits from the least significant end. -/
 def BitVec.lane {w : Nat} (c i : Nat) (v : BitVec w) : BitVec c :=
   v.extractLsb' (c * i) c
@@ -159,9 +153,11 @@ def BitVec.alignBytes {w : Nat} (hi lo : BitVec w) (imm : BitVec 8) : BitVec w :
     else if j < 32 then hi.lane 8 (16 * (i / 16) + j - 16)
     else 0#8
 
-/-- Words from `b` where bit `i mod 8` of `imm` is set, and from `a` elsewhere. -/
-def BitVec.blendWords {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
-  BitVec.ofLanes w 16 fun i => if imm.getLsbD (i % 8) then b.lane 16 i else a.lane 16 i
+/-- Lane `i` of `c` bits from `b` where bit `i mod 8` of `imm` is set, and from `a` elsewhere.
+
+Intel SDM Vol. 2, PBLENDW, VPBLENDD, BLENDPS and BLENDPD. -/
+def BitVec.blend {w : Nat} (c : Nat) (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+  BitVec.ofLanes w c fun i => if imm.getLsbD (i % 8) then b.lane c i else a.lane c i
 
 /-- Each lane of `laneW` bits of `a`, mapped by `f`. -/
 def BitVec.mapLanes {simdW : AvxWidth} (laneW : LaneWidth)
@@ -185,13 +181,18 @@ def BitVec.ternaryLogic {w : Nat} (a b c : BitVec w) (imm : BitVec 8) : BitVec w
       acc ||| (pick (k / 4 % 2 == 1) a &&& pick (k / 2 % 2 == 1) b &&& pick (k % 2 == 1) c)
     else acc) 0#w
 
-/-- Within each 16-byte block: two dwords of `a`, then two of `b`, each picked by two bits of `imm`. -/
-def BitVec.shuffleDwordPairs {w : Nat} (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
-  BitVec.ofLanes w 128 fun block =>
-    let a := a.lane 128 block
-    let b := b.lane 128 block
-    .ofBitVec32x4 (a.selectDword (imm.extractLsb' 0 2), a.selectDword (imm.extractLsb' 2 2),
-                 b.selectDword (imm.extractLsb' 4 2), b.selectDword (imm.extractLsb' 6 2))
+/-- Within each 16-byte block, lanes of `c` bits of the block of `a` for its low half, then of the
+block of `b` for its high half. Lane `i` is picked by the `64 / c` bits of `imm` from bit
+`64 / c * i mod 8` up: the same bits in every block for 32-bit lanes, and the next ones for 64-bit lanes.
+
+Intel SDM Vol. 2, SHUFPS and SHUFPD. -/
+def BitVec.shufflePairs {w : Nat} (c : Nat) (a b : BitVec w) (imm : BitVec 8) : BitVec w :=
+  let blockLanes := 128 / c
+  let selectorBits := 64 / c
+  BitVec.ofLanes w c fun i =>
+    let source := if i % blockLanes < blockLanes / 2 then a else b
+    let selector := (imm.toNat >>> (selectorBits * i % 8)) % blockLanes
+    source.lane c (blockLanes * (i / blockLanes) + selector)
 
 /-- Lanes of `c` bits picked from two tables by the lanes of `idx`.
 
